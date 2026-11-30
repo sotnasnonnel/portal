@@ -7,6 +7,7 @@ import { useAnexos } from './useAnexos';
 import {
   CAMPOS_MAPEAMENTO, UFS, estadoInicialMapeamento, validarMapeamento, montarPayloadMapeamento,
 } from '../../../config/mapeamento';
+import CampoObra from '../../../components/UI/CampoObra';
 import '../../../components/UI/Components.css';
 import '../Gestor.css';
 import './Requisicoes.css';
@@ -83,6 +84,9 @@ export default function FormMapeamento() {
 
   const renderCampo = (c) => {
     const val = form[c.id];
+    if (c.tipo === 'obra') {
+      return <CampoObra value={val} onChange={(cod) => set(c.id, cod)} ariaLabel={c.label} />;
+    }
     if (c.tipo === 'funcao') {
       return (
         <>

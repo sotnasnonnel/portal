@@ -11,6 +11,7 @@ import { UFS } from '../../../config/mapeamento';
 import { chavePreco, formatarPreco, comItensExtras } from '../../../config/precosItens';
 import { carregarCatalogoPrecos } from '../../../services/precosItens';
 import CurrencyInput from '../../../components/CurrencyInput';
+import CampoObra from '../../../components/UI/CampoObra';
 import '../../../components/UI/Components.css';
 import '../Gestor.css';
 import './Requisicoes.css';
@@ -122,6 +123,22 @@ export default function FormNovaVaga() {
 
   const renderCampo = (c) => {
     const val = form[c.id];
+    if (c.tipo === 'obra') {
+      return (
+        <CampoObra
+          value={val}
+          ariaLabel={c.label}
+          onChange={(cod, obra) => setForm((p) => ({
+            ...p,
+            [c.id]: cod,
+            // Obra com cliente casado manda no nome: trocou o código, o nome
+            // acompanha, senão sobraria o cliente da obra anterior. Obra sem
+            // cliente (centro corporativo) não apaga o que a pessoa escreveu.
+            ...(c.preencheCliente && obra?.cliente ? { [c.preencheCliente]: obra.cliente } : {}),
+          }))}
+        />
+      );
+    }
     if (c.tipo === 'funcao') {
       return (
         <>

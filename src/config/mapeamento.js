@@ -17,7 +17,8 @@ export const UFS = [
 export const CAMPOS_MAPEAMENTO = [
   { id: 'funcao', n: 1, label: 'Função', tipo: 'funcao', obrigatorio: true },
   { id: 'unidade', n: 2, label: 'Gerência', tipo: 'text', obrigatorio: true },
-  { id: 'codigo_proposta_cliente', n: 3, label: 'Código da proposta/cliente', tipo: 'text', obrigatorio: true },
+  // `obra`: lista do organograma com escape para digitar (components/UI/CampoObra.jsx).
+  { id: 'codigo_proposta_cliente', n: 3, label: 'Código da proposta/cliente', tipo: 'obra', obrigatorio: true },
   { id: 'estado', n: 4, label: 'Estado', tipo: 'uf', obrigatorio: true },
   { id: 'cidade', n: 5, label: 'Cidade', tipo: 'text', obrigatorio: true },
   { id: 'modalidade_contratacao', n: 6, label: 'Modalidade de Contratação', tipo: 'select', obrigatorio: true, opcoes: MODALIDADES_CONTRATACAO, placeholder: 'Selecione a modalidade' },

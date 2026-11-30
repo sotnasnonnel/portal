@@ -25,7 +25,11 @@ export const CAMPOS = [
   { id: 'cidade_estado', n: 5, label: 'Cidade e Estado em que o profissional irá atuar', tipo: 'text', obrigatorio: true },
   { id: 'gerente_area', n: 6, label: 'Gerente da área', tipo: 'text', obrigatorio: true },
   { id: 'gestor_responsavel', n: 7, label: 'Gestor responsável pela oportunidade', tipo: 'text', obrigatorio: true },
-  { id: 'codigo_proposta_projeto', n: 8, label: 'Código da(o) proposta/projeto', tipo: 'text', obrigatorio: true },
+  // `obra`: lista do organograma com escape para digitar (components/UI/CampoObra.jsx).
+  // Era texto livre, e chegava "ADMB-CT27", "AURA-CT07-ENBH", "Engenharia
+  // Digital", "N/A" no mesmo campo — é o que obriga o agrupamento por projeto
+  // em Aprovar/Acompanhar a adivinhar o cliente pela sigla (requisicoes/projetos.js).
+  { id: 'codigo_proposta_projeto', n: 8, label: 'Código da(o) proposta/projeto', tipo: 'obra', obrigatorio: true },
   { id: 'codigo_vaga', n: 9, label: 'Código da Vaga (solicitar ao RH)', tipo: 'text', obrigatorio: true },
   { id: 'cargo_nivel', n: 10, label: 'Cargo e Nível', tipo: 'text', obrigatorio: true },
   { id: 'remuneracao', n: 11, label: 'Remuneração da Proposta Formal ao colaborador', tipo: 'text', obrigatorio: true },

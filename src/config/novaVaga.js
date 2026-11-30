@@ -46,8 +46,13 @@ export const CAMPOS_NOVA_VAGA = [
   { id: 'sigilosa', n: 7, secao: 'Dados da vaga', label: 'Vaga sigilosa', tipo: 'check', obrigatorio: false, textoCheck: 'Sim, esta vaga é sigilosa' },
 
   { id: 'unidade', n: 8, secao: 'Informações adicionais', label: 'Gerência', tipo: 'text', obrigatorio: true },
-  { id: 'nome_cliente', n: 9, secao: 'Informações adicionais', label: 'Nome do Cliente', tipo: 'text', obrigatorio: true },
-  { id: 'codigo_cliente', n: 10, secao: 'Informações adicionais', label: 'Codigo do Cliente', tipo: 'text', obrigatorio: true },
+  // Código vem da lista do organograma (components/UI/CampoObra.jsx) e, quando a
+  // obra escolhida tem cliente, preenche o nome junto — `preencheCliente` diz
+  // qual campo recebe. O nome continua editável: 93 das 113 obras ativas têm
+  // cliente casado, e as outras (centros corporativos e duas obras sem contrato)
+  // precisam que alguém escreva.
+  { id: 'codigo_cliente', n: 9, secao: 'Informações adicionais', label: 'Codigo do Cliente', tipo: 'obra', obrigatorio: true, preencheCliente: 'nome_cliente' },
+  { id: 'nome_cliente', n: 10, secao: 'Informações adicionais', label: 'Nome do Cliente', tipo: 'text', obrigatorio: true },
   { id: 'valor_orcado_contrato', n: 11, secao: 'Informações adicionais', label: 'Valor do profissional orçado no contrato Comercial (R$)', tipo: 'moeda', obrigatorio: true },
   { id: 'valor_margem_proposta', n: 12, secao: 'Informações adicionais', label: 'Valor/margem salarial para a proposta ao Candidato (R$)', tipo: 'moeda', obrigatorio: true },
   { id: 'tipo_transporte', n: 13, secao: 'Informações adicionais', label: 'Tipo Transporte', tipo: 'text', obrigatorio: true },

@@ -30,7 +30,7 @@ export function mesmaPessoa(nomeOrganograma, nomeCadastro) {
 
 /**
  * Obra da pessoa no organograma do mês, ou "" quando não há o que sugerir.
- * `alocacoes`: [{ nome, obra, percentual }] de listarAlocacoesDoMes().
+ * `alocacoes`: o [{ nome, obra, percentual }] que listarAlocacoesDoMes() devolve.
  */
 export function obraDaPessoa(alocacoes, nomeCadastro) {
   const minhas = (alocacoes || []).filter((a) => a.obra && mesmaPessoa(a.nome, nomeCadastro));

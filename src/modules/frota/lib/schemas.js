@@ -35,7 +35,7 @@ export const SCHEMAS = {
     { k: 'proxima_fatura', l: 'Próxima fatura', t: 'date' },
     { sec: 'Alocação' },
     { k: 'condutor', l: 'Condutor principal', list: 'condutores', hint: 'Condutores adicionais (até 5) são vinculados em Condutores e termos' },
-    { k: 'ct', l: 'CT / Centro de custo', list: 'cts' },
+    { k: 'ct', l: 'CT / Centro de custo', t: 'obra' },
     { k: 'custo_resp', l: 'Custo por conta de', t: 'select', opts: ['PHD', 'Cliente'] },
     { k: 'cidade', l: 'Cidade de atuação' },
     { sec: 'Equipamentos e combustível' },
@@ -64,7 +64,7 @@ export const SCHEMAS = {
     { k: 'grupo', l: 'Grupo' },
     { k: 'codigo_reserva', l: 'Código de reserva' },
     { k: 'contrato', l: 'Nº contrato' },
-    { k: 'ct', l: 'CT / Centro de custo', list: 'cts' },
+    { k: 'ct', l: 'CT / Centro de custo', t: 'obra' },
     { k: 'custo_resp', l: 'Custo por conta de', t: 'select', opts: ['PHD', 'Cliente'] },
     { k: 'retirada', l: 'Retirada', t: 'date' },
     { k: 'devolucao', l: 'Devolução', t: 'date' },
@@ -136,7 +136,7 @@ export const SCHEMAS = {
     { k: 'nome', l: 'Nome completo', req: true, full: true },
     { k: 'situacao', l: 'Situação', t: 'select', opts: ['Ativo', 'Inativo', 'Desligado'], req: true },
     { k: 'email', l: 'E-mail corporativo' },
-    { k: 'ct', l: 'CT / Centro de custo', list: 'cts' },
+    { k: 'ct', l: 'CT / Centro de custo', t: 'obra' },
     { k: 'gestor', l: 'Gestor responsável' },
     { sec: 'Vínculo com veículo' },
     { k: 'tipo_condutor', l: 'Tipo de condutor', t: 'select', opts: ['Principal', 'Adicional'] },
@@ -174,7 +174,7 @@ export const SCHEMAS = {
     { k: 'locadora', l: 'Locadora', list: 'locadoras' },
     { k: 'contrato', l: 'Nº contrato' },
     { k: 'condutor', l: 'Condutor', list: 'condutores' },
-    { k: 'ct', l: 'CT / Centro de custo', list: 'cts' },
+    { k: 'ct', l: 'CT / Centro de custo', t: 'obra' },
     { k: 'custo_resp', l: 'Custo por conta de', t: 'select', opts: ['PHD', 'Cliente'] },
     { sec: 'Fatura' },
     { k: 'competencia', l: 'Mês de referência', t: 'month', req: true },
@@ -204,11 +204,16 @@ export const FEM = { ocorrencias: true, manutencoes: true, faturas: true };
 
 export const camposDe = (col) => SCHEMAS[col].filter((f) => f.k);
 
-/** Sugestões dos datalists: o que a base já tem, mais o começo do protótipo. */
+/**
+ * Sugestões dos datalists: o que a base já tem, mais o começo do protótipo.
+ *
+ * O CT saiu daqui: ele vem do organograma agora (campo `t: 'obra'`). Sugerir o
+ * CT a partir dos próprios veículos cadastrados fazia o erro de digitação virar
+ * opção válida e se propagar para o lançamento seguinte.
+ */
 export const listasDoForm = (dados) => ({
   locadoras: uniq(['Movida', 'Versa', 'Localiza', 'Unidas', 'PHD', ...dados.veiculos.map((v) => v.locadora)]),
   condutores: uniq(dados.condutores.map((c) => c.nome)),
-  cts: uniq([...dados.veiculos.map((v) => v.ct), ...dados.mensal.map((m) => m.ct)]),
   placas: uniq(dados.veiculos.map((v) => v.placa)),
   categorias: uniq([...CAT_MULTA, ...CAT_AVARIA, ...dados.ocorrencias.map((o) => o.categoria)]),
   formasDesc: ['Retirada mensal', 'Folha de pagamento', 'Parcelado em folha', 'Pagamento direto'],

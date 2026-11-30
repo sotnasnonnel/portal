@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Archive, ArchiveRestore } from 'lucide-react';
+import {
+  Plus, Pencil, Trash2, Archive, ArchiveRestore, DownloadCloud,
+} from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import {
   fetchGerencias,
@@ -8,7 +10,10 @@ import {
   createProjeto,
   updateProjeto,
   deleteProjeto,
+  obrasNaoCadastradas,
+  importarObras,
 } from '../../lib/data';
+import { listarObrasOrganograma } from '../../../../services/obrasOrganograma';
 import { isGestao, isHorasAdmin } from '../../lib/roles';
 import ConfirmModal from '../components/ConfirmModal';
 import Modal from '../components/Modal';
@@ -34,6 +39,9 @@ export default function ConfigPage() {
   const [novo, setNovo] = useState({ nome: '', cliente: '', cor: CORES[0] });
   const [aEditar, setAEditar] = useState(null);
   const [aExcluir, setAExcluir] = useState(null);
+  // Importação do organograma: null = fechado; array = as obras que faltam.
+  const [aImportar, setAImportar] = useState(null);
+  const [buscandoObras, setBuscandoObras] = useState(false);
 
   // Áreas que este usuário pode editar: o admin/super vê todas; o líder vê a(s)
   // que ele é dono (gestor_id === ele); e qualquer gestor/coordenador vê a área
@@ -93,6 +101,28 @@ export default function ConfigPage() {
     } catch (e) {
       setErro(e?.message || 'Falha ao criar o projeto.');
     }
+  }
+
+  // Abre a importação mostrando o que FALTA. Nada é criado aqui: a pessoa
+  // escolhe, porque só ela sabe quais obras são da área dela — importar as 60
+  // que faltam para dentro de uma gerência só seria pior que o problema.
+  async function abrirImportacao() {
+    setErro('');
+    setBuscandoObras(true);
+    try {
+      const faltando = await obrasNaoCadastradas(await listarObrasOrganograma({ recarregar: true }));
+      setAImportar(faltando);
+    } catch (e) {
+      setErro(e?.message || 'Não foi possível ler as obras do organograma.');
+    } finally {
+      setBuscandoObras(false);
+    }
+  }
+
+  async function confirmarImportacao(obras) {
+    await importarObras({ gerenciaId: sel, obras });
+    setAImportar(null);
+    await carregar();
   }
 
   async function salvarProjeto(p, patch) {
@@ -232,6 +262,17 @@ export default function ConfigPage() {
             <Plus size={16} /> Criar projeto
           </button>
         </div>
+        {/* A obra já existe no organograma: não há por que redigitar o código e
+            o cliente dela à mão (e errar a grafia de um dos dois). */}
+        <div className="horas-toolbar" style={{ marginTop: 0 }}>
+          <button className="horas-btn2" type="button" onClick={abrirImportacao} disabled={buscandoObras}>
+            <DownloadCloud size={16} />
+            {buscandoObras ? 'Procurando…' : 'Importar obras do organograma'}
+          </button>
+          <span className="horas-muted">
+            Traz código e cliente das obras ativas que ainda não estão em nenhuma área.
+          </span>
+        </div>
       </section>
 
       <h2 className="horas-sec" style={{ marginTop: 22 }}>
@@ -315,6 +356,15 @@ export default function ConfigPage() {
         />
       ) : null}
 
+      {aImportar ? (
+        <ImportarObrasModal
+          obras={aImportar}
+          area={areasGeriveis.find((g) => g.id === sel)?.nome || ''}
+          onClose={() => setAImportar(null)}
+          onConfirmar={confirmarImportacao}
+        />
+      ) : null}
+
       <ConfirmModal
         open={!!aExcluir}
         title="Excluir projeto"
@@ -323,6 +373,120 @@ export default function ConfigPage() {
         onCancel={() => setAExcluir(null)}
       />
     </>
+  );
+}
+
+/**
+ * Escolha das obras do organograma a importar para ESTA área.
+ *
+ * Checklist e não "importar tudo": `obras` são as que faltam no portal INTEIRO,
+ * e mandá-las todas para uma gerência só encheria a área de quem clicou com as
+ * obras das outras equipes. Nada vem marcado por isso mesmo.
+ */
+function ImportarObrasModal({ obras, area, onClose, onConfirmar }) {
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [busca, setBusca] = useState('');
+  const uid = useId();
+
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toUpperCase();
+    if (!q) return obras;
+    return obras.filter((o) => `${o.codPhd} ${o.cliente || ''}`.toUpperCase().includes(q));
+  }, [obras, busca]);
+
+  const alternar = (cod) => setMarcadas((s) => {
+    const n = new Set(s);
+    if (n.has(cod)) n.delete(cod); else n.add(cod);
+    return n;
+  });
+
+  async function submit() {
+    const escolhidas = obras.filter((o) => marcadas.has(o.codPhd));
+    if (!escolhidas.length) {
+      setErro('Marque ao menos uma obra.');
+      return;
+    }
+    setErro('');
+    setSalvando(true);
+    try {
+      await onConfirmar(escolhidas);
+    } catch (e) {
+      setErro(e?.message || 'Falha ao importar.');
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal titulo="Importar obras do organograma" onClose={salvando ? undefined : onClose}>
+      {obras.length === 0 ? (
+        <Aviso>
+          Nenhuma obra ativa do organograma está fora do portal. Tudo que existe lá já está
+          cadastrado em alguma área.
+        </Aviso>
+      ) : (
+        <>
+          <p className="horas-sub">
+            {obras.length} obra{obras.length === 1 ? '' : 's'} ativa{obras.length === 1 ? '' : 's'} no
+            organograma que ainda não está em nenhuma área. As que você marcar entram em{' '}
+            <b>{area}</b>, com o código como nome e o cliente já preenchido.
+          </p>
+          <div className="horas-fld">
+            <label htmlFor={`${uid}-busca`}>Filtrar</label>
+            <input
+              id={`${uid}-busca`}
+              type="text"
+              placeholder="Código ou cliente"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              autoFocus
+            />
+          </div>
+          <div className="horas-table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+            <table className="horas-tbl-resp">
+              <thead>
+                <tr>
+                  <th><span className="horas-sr">Importar</span></th>
+                  <th>Obra</th>
+                  <th>Cliente</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiveis.map((o) => (
+                  <tr key={o.codPhd}>
+                    <td data-label="Importar">
+                      <input
+                        type="checkbox"
+                        checked={marcadas.has(o.codPhd)}
+                        onChange={() => alternar(o.codPhd)}
+                        aria-label={`Importar ${o.codPhd}`}
+                      />
+                    </td>
+                    <td data-label="Obra"><b>{o.codPhd}</b></td>
+                    <td className="horas-muted" data-label="Cliente">{o.cliente || '—'}</td>
+                  </tr>
+                ))}
+                {visiveis.length === 0 ? (
+                  <tr><td colSpan={3} className="horas-empty">Nada encontrado.</td></tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {erro ? <Aviso tom="erro">{erro}</Aviso> : null}
+      <div className="horas-modal-acoes">
+        <button className="horas-btn2" type="button" onClick={onClose} disabled={salvando}>
+          {obras.length === 0 ? 'Fechar' : 'Cancelar'}
+        </button>
+        {obras.length > 0 ? (
+          <button className="horas-btn" type="button" onClick={submit} disabled={salvando || marcadas.size === 0}>
+            {salvando ? 'Importando…' : `Importar ${marcadas.size || ''}`.trim()}
+          </button>
+        ) : null}
+      </div>
+    </Modal>
   );
 }
 

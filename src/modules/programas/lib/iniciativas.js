@@ -1,5 +1,5 @@
 import { supabaseBackoffice } from '../../../services/supabaseBackoffice';
-import { distinctMonths, resolveDefaultMonth } from '../../../pages/Gestor/organograma/organogramaData';
+import { listarObrasOrganograma } from '../../../services/obrasOrganograma';
 
 /**
  * Iniciativas da Inovação — as soluções que a PHD JÁ TEM e onde elas estão
@@ -96,27 +96,24 @@ export async function listarIniciativas() {
 }
 
 /**
- * Obras (contratos) para escolher no pedido — o `obra_cod_phd` do organograma,
- * do mês vigente. Mesma fonte e mesma regra de mês do Cartão Virtual do
- * Financeiro: se cada tela escolher o mês do seu jeito, duas listas de obra
- * divergem no primeiro virar de mês.
+ * Obras (contratos) para escolher no pedido: a lista do portal inteiro, em
+ * services/obrasOrganograma.js — as obras com status ATIVO no organograma.
+ *
+ * Era montada aqui, a partir das obras ALOCADAS no mês vigente, para bater com
+ * o Cartão Virtual do Financeiro, que fazia o mesmo. As duas trocaram pela
+ * mesma lista em 2026-11, porque a do mês escondia metade dos contratos (53
+ * alocados contra 113 ativos) — e uma iniciativa se aplica justamente na obra
+ * que está começando.
  *
  * Lista ABERTA, não só as obras da pessoa: o organograma não guarda e-mail,
  * então casar o usuário do portal com a alocação sairia por nome — e um
  * homônimo escolheria a obra errada em silêncio.
  */
 export async function listarObras() {
-  const { data: meses, error: eMeses } = await supabaseBackoffice
-    .from('portal_organograma_meses').select('mes');
-  if (eMeses) throw new Error(`Não consegui ler as obras: ${eMeses.message}`);
-
-  const mes = resolveDefaultMonth(distinctMonths(meses), new Date());
-  if (!mes) return [];
-
-  const { data, error } = await supabaseBackoffice
-    .from('portal_organograma_alocacao').select('obra_cod_phd').eq('mes', mes);
-  if (error) throw new Error(`Não consegui ler as obras: ${error.message}`);
-
-  return [...new Set((data || []).map((r) => r.obra_cod_phd).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  try {
+    const obras = await listarObrasOrganograma();
+    return obras.map((o) => o.codPhd);
+  } catch (e) {
+    throw new Error(`Não consegui ler as obras: ${e.message}`);
+  }
 }

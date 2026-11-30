@@ -51,7 +51,39 @@ cadeado** no menu. O fluxo vivo é **Ausência Programada** (`/ausencia-programa
 
 Mudanças de banco são arquivos SQL soltos em `supabase/`, aplicados à mão.
 Leia o cabeçalho antes de aplicar: alguns têm pré-requisito de deploy do front
-(por exemplo, `supabase_migration_alcadas_obrigatoria.sql`).
+(por exemplo, `supabase_migration_alcadas_obrigatoria.sql`). Os arquivos
+`supabase_backoffice_*.sql` são do OUTRO projeto, e ficam aqui só porque quem
+depende deles é o portal.
+
+## Obra, cliente, contrato, centro de custo: uma lista só
+
+São quatro nomes de tela para o mesmo dado, e todos saem de
+`src/services/obrasOrganograma.js` — as obras `status = 'ATIVO'` da view
+`portal_organograma_contrato` do backoffice. **Não monte outra lista de obra.**
+Já houve três (alocação do mês no Financeiro, no Reembolso e na Inovação) e
+metade dos contratos não aparecia em nenhuma delas: a alocação do mês só tem a
+obra que já tem gente, e obra nova é justamente a que não tem.
+
+Na tela, o campo é `src/components/UI/CampoObra.jsx`. Nos formulários dirigidos
+por schema ele é um tipo de campo (`tipo: 'obra'` no DP e em Alojamentos,
+`t: 'obra'` em Frota), que se comporta como texto em `estadoInicial`, `validar`
+e `montarPayload` — não precisa de caso novo nessas funções.
+
+O escape **"Não está na lista — digitar"** é parte do desenho, não dívida: obra
+recém-fechada, rateio, centro novo. Travar o campo não faz o dado aparecer.
+
+As funções puras (rótulo, casamento de código por `cod_phd` ou `cod_ct`) ficam em
+`src/utils/obras.js`, com teste. O nome do cliente **não** vem de
+`organograma_obra`: vem de `contratos`, colado na view. Antes disso o portal
+adivinhava o cliente pela sigla do código, heurística que ainda existe como
+último recurso em `src/pages/Gestor/requisicoes/projetos.js`.
+
+`horas_projetos` é outra coisa e continua sendo uma tabela do portal: os
+apontamentos apontam para o `id` dela. Ela nasceu de um snapshot do organograma
+(2026-07-23) e é mantida à mão; quem a sincroniza é o botão "Importar obras do
+organograma" em Gestão de Horas → Configuração da Área. Quem lê `horas_projetos`
+(Apontar, Horas Extras, o campo "Projeto" da Mobilização no Atendimento,
+Adicional de Ausência) está lendo esse cadastro, não o organograma.
 
 ## Visual
 

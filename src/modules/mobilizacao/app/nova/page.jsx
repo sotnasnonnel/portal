@@ -7,6 +7,7 @@ import { listarCatalogo, abrirProcesso } from '../../lib/mobilizacao';
 import { etapasPrevistas } from '../../lib/catalogo';
 import { projetarDatas } from '../../lib/prazoEtapa';
 import { hojeIso } from '../../../../utils/diasUteis';
+import CampoObra from '../../../../components/UI/CampoObra';
 
 const dataBr = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
 
@@ -46,6 +47,25 @@ export default function NovaMob() {
   }, []);
 
   const trocar = (campo) => (ev) => setV((a) => ({ ...a, [campo]: ev.target.value }));
+
+  /**
+   * Escolher a obra no organograma preenche a identificação toda.
+   *
+   * Cliente e Cód. CT são a IDENTIDADE da obra: trocou o código, eles trocam
+   * junto — senão sobraria o cliente da obra anterior, que é o erro que o campo
+   * livre produzia. O gerente só entra quando está vazio: ele é uma pessoa, pode
+   * estar substituída ou delegada, e quem abre o processo sabe melhor que a carga
+   * do mês.
+   */
+  const escolherObra = (codPhd, obra) => setV((a) => ({
+    ...a,
+    cod_phd: codPhd,
+    ...(obra ? {
+      cod_ct: obra.codCt || '',
+      ...(obra.cliente ? { cliente_phd: obra.cliente } : {}),
+      ...(obra.gerente && !a.ger_phd.trim() ? { ger_phd: obra.gerente } : {}),
+    } : {}),
+  }));
 
   // A prévia usa a MESMA regra do banco (projetarDatas espelha mob_recalcular).
   // Mostrar os passos e as datas antes de gravar é o que evita descobrir o
@@ -111,6 +131,20 @@ export default function NovaMob() {
         <section className="mob-card">
           <h2 className="mob-card-tit">Identificação</h2>
           <div className="mob-grid2">
+            {/* A obra do organograma preenche cliente, Cód. PHD e Cód. CT de uma
+                vez. Os três continuam editáveis abaixo: obra que o organograma
+                ainda não publicou é o caso de uso do "digitar". */}
+            <div className="mob-campo">
+              <label htmlFor="mob-n-cphd">Obra (organograma)</label>
+              <CampoObra
+                id="mob-n-cphd"
+                value={v.cod_phd}
+                ariaLabel="Obra do organograma"
+                onChange={escolherObra}
+              />
+              <span className="mob-campo-dica">Preenche cliente e códigos. Fora da lista, digite.</span>
+            </div>
+
             <div className="mob-campo">
               <label htmlFor="mob-n-cliente">Cliente PHD *</label>
               <input id="mob-n-cliente" type="text" value={v.cliente_phd} onChange={trocar('cliente_phd')} required />
@@ -144,10 +178,6 @@ export default function NovaMob() {
             <div className="mob-campo">
               <label htmlFor="mob-n-ct">Cód. CT</label>
               <input id="mob-n-ct" type="text" value={v.cod_ct} onChange={trocar('cod_ct')} />
-            </div>
-            <div className="mob-campo">
-              <label htmlFor="mob-n-cphd">Cód. PHD</label>
-              <input id="mob-n-cphd" type="text" value={v.cod_phd} onChange={trocar('cod_phd')} />
             </div>
             <div className="mob-campo">
               <label htmlFor="mob-n-contrato">Nº do contrato</label>

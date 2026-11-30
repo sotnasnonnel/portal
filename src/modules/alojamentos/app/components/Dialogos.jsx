@@ -11,6 +11,7 @@ import {
 } from '../../lib/regras';
 import CampoAnexos, { AnexosCompactos } from './Anexos';
 import { Nil, PillPagamento } from './Ui';
+import CampoObra from '../../../../components/UI/CampoObra';
 
 function Modal({
   titulo, sub, largo, estreito, onFechar, corpo, rodape,
@@ -60,6 +61,29 @@ function Campo({
 
   if (campo.type === 'files') {
     return <CampoAnexos campo={campo} lista={v || []} onChange={(l) => onChange(campo.k, l)} {...arquivos} />;
+  }
+
+  if (campo.type === 'obra') {
+    // `preencheDaObra` mapeia campo do form -> campo da obra ({ projeto: 'cliente' }).
+    // Só escreve o que a obra tem: obra sem cliente (centro corporativo) não
+    // apaga o que a pessoa escreveu à mão.
+    const derivados = (obra) => Object.fromEntries(
+      Object.entries(campo.preencheDaObra || {})
+        .map(([destino, prop]) => [destino, obra?.[prop]])
+        .filter(([, valor]) => valor),
+    );
+    return (
+      <div className={classe}>
+        <label htmlFor={id}>{campo.label}{campo.req && <span className="aloj-req"> *</span>}</label>
+        <CampoObra
+          id={id}
+          value={v ?? ''}
+          ariaLabel={campo.label}
+          onChange={(cod, obra) => onChange(campo.k, cod, derivados(obra))}
+        />
+        {dica}
+      </div>
+    );
   }
 
   if (campo.type === 'toggle') {
@@ -142,8 +166,11 @@ function FormModal({ config, onFechar }) {
     onErro: (msg) => setErro(msg),
   };
 
-  const mudar = (k, valor) => setVals((atual) => {
-    const novo = { ...atual, [k]: valor };
+  // `extra` existe para o campo que preenche outros ao ser escolhido (a obra do
+  // organograma escreve o contrato atendido junto). Entra antes da reconciliação
+  // de `dep` abaixo, para o dependente ver o estado já completo.
+  const mudar = (k, valor, extra) => setVals((atual) => {
+    const novo = { ...atual, [k]: valor, ...(extra || {}) };
     // Campo que depende deste (o quarto depende do alojamento): se o valor atual
     // sumiu das opções, cai na 1ª, igual ao que o <select> já está mostrando.
     campos.filter((c) => c.dep === k).forEach((c) => {

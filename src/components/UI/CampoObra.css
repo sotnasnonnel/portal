@@ -1,0 +1,38 @@
+/* Campo de obra do organograma (ver CampoObra.jsx). Só tokens: o campo aparece
+   dentro de oito módulos diferentes e não pode trazer medida própria. */
+
+.campo-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* O input nasce block dentro do flex; sem isto ele encolhe para o conteúdo. */
+.campo-obra > .form-input {
+  width: 100%;
+}
+
+.campo-obra-carregando {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.campo-obra-dica {
+  display: block;
+}
+
+/* Ação em texto dentro da dica (voltar do código digitado para a lista). */
+.campo-obra-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.campo-obra-link:hover {
+  color: var(--color-primary-dark);
+}

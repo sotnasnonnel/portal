@@ -11,7 +11,7 @@ import {
 } from '../endereco';
 import MultiSelect from '../../components/MultiSelect';
 import SearchSelect from '../../components/SearchSelect';
-import { listarTodosContratos } from '../contratos';
+import { listarObrasOrganograma } from '../../../../../services/obrasOrganograma';
 import TermosAceite from './TermosAceite';
 import PreviaAprovacao from './PreviaAprovacao';
 import { useSolicitacaoFin } from './useSolicitacaoFin';
@@ -52,7 +52,10 @@ export default function FormCartaoVirtual({ sol }) {
   const [bloqueio, setBloqueio] = useState(null);
   const aoBloquear = useCallback((b) => setBloqueio(b), []);
 
-  // CC = contratos do solicitante no organograma (banco backoffice, por nome).
+  // CC = as obras ATIVO do organograma, a mesma lista de todo campo de obra do
+  // portal (services/obrasOrganograma.js). Lista ABERTA, não só as obras do
+  // solicitante: o organograma não guarda e-mail, então casar o usuário por nome
+  // faria um homônimo escolher o CC errado em silêncio.
   const [contratos, setContratos] = useState([]);
   const [loadingCC, setLoadingCC] = useState(true);
   const [erroCC, setErroCC] = useState(false);
@@ -71,7 +74,7 @@ export default function FormCartaoVirtual({ sol }) {
     let vivo = true;
     (async () => {
       try {
-        const lista = await listarTodosContratos();
+        const lista = await listarObrasOrganograma();
         if (vivo) { setContratos(lista); setLoadingCC(false); }
       } catch {
         if (vivo) { setErroCC(true); setLoadingCC(false); }
@@ -150,7 +153,7 @@ export default function FormCartaoVirtual({ sol }) {
       : a
   ));
 
-  // Sem contratos para escolher (erro de rede ou mês sem alocação), o CC vira
+  // Sem contratos para escolher (erro de rede ou organograma vazio), o CC vira
   // campo digitável — e por escolha da pessoa, via "Outro".
   const semLista = erroCC || contratos.length === 0;
   const ccDigitavel = semLista || ccOutro;
@@ -310,7 +313,7 @@ export default function FormCartaoVirtual({ sol }) {
                 {erroCC
                   ? 'Não foi possível carregar os contratos do organograma — informe o CC manualmente.'
                   : contratos.length === 0
-                    ? 'Nenhum contrato encontrado no organograma deste mês — informe o CC manualmente.'
+                    ? 'Nenhuma obra ativa no organograma — informe o CC manualmente.'
                     : 'CC digitado à mão.'}
                 {!semLista && (
                   <>
@@ -336,7 +339,9 @@ export default function FormCartaoVirtual({ sol }) {
                   set('centro_custo', v);
                 }}
                 options={[
-                  ...contratos.map((c) => ({ value: c, label: c })),
+                  // Rótulo com o cliente ("APER-CT01-CONS — APERAM"): quem pede
+                  // o cartão conhece a obra pelo cliente, não pelo código.
+                  ...contratos.map((c) => ({ value: c.codPhd, label: c.rotulo })),
                   { value: CC_OUTRO, label: 'Outro (digitar o CC)' },
                 ]}
                 placeholder="Selecione o contrato (CC)..."

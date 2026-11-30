@@ -3,8 +3,10 @@
 // Funções puras (sem Supabase) para rodar no `node --test`. A busca dos dados
 // fica em detalhesRequisicoes.js.
 //
-// O código do projeto vem do Formulário de Contratação, campo LIVRE
-// ("Código da(o) proposta/projeto"): chega como "ADMB-CT27", "AURA-CT07-ENBH",
+// Desde 2026-11 o código do projeto é ESCOLHIDO numa lista do organograma
+// (components/UI/CampoObra.jsx), então o que chega de requisição nova é um
+// cod_phd inteiro. O que está aqui continua tolerante porque o histórico não
+// muda: os campos eram livres e gravaram "ADMB-CT27", "AURA-CT07-ENBH",
 // "Engenharia Digital", "N/A"... Por isso o agrupamento compara o texto
 // normalizado e o nome é só um complemento, quando dá para achar.
 
@@ -19,6 +21,10 @@ export function normalizarCodigo(txt) {
 
 // "ADMB-CT27" / "ADMB-CT27-DESC" -> "ADMB": a sigla do cliente nos códigos PHD.
 // PBI-* são painéis, não clientes, e ficam de fora.
+//
+// ÚLTIMO recurso, e cada vez menos usado: o cliente agora chega de
+// portal_organograma_contrato (ver detalhesRequisicoes.js), que o diz sem
+// adivinhar. A sigla só entra para código que não é obra do organograma.
 function siglaCliente(codigo) {
   const m = /^([A-Z0-9&]{3,6})-CT\d+/.exec(codigo || '');
   return m && m[1] !== 'PBI' ? m[1] : null;

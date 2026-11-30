@@ -6,6 +6,7 @@ import { UFS } from '../../../config/mapeamento';
 import { DEPARTAMENTOS } from '../../../config/novaVaga';
 import { numeroParaMascara, maskCurrencyInput } from '../../../utils/currencyMask';
 import { useAnexos } from './useAnexos';
+import CampoObra from '../../../components/UI/CampoObra';
 import '../../../components/UI/Components.css';
 
 // Um só renderizador para os tipos de campo que aparecem nos schemas das
@@ -160,6 +161,22 @@ export default function EditarReenviarModal({ sol, funcoes = [], modo = 'respond
     const v = form[c.id];
     const err = faltando.includes(c.id);
     const cls = `form-input${err ? ' input-erro' : ''}`;
+    if (c.tipo === 'obra') {
+      // O valor gravado pode ser de antes da lista ("Engenharia Digital",
+      // "ADMB-CT27") ou de obra já encerrada: o CampoObra mostra o texto e
+      // oferece a lista, sem reescrever nada sozinho.
+      return (
+        <CampoObra
+          value={v ?? ''}
+          ariaLabel={c.label}
+          onChange={(cod, obra) => setForm((p) => ({
+            ...p,
+            [c.id]: cod,
+            ...(c.preencheCliente && obra?.cliente ? { [c.preencheCliente]: obra.cliente } : {}),
+          }))}
+        />
+      );
+    }
     if (MOEDA.has(c.tipo)) {
       return <input className={cls} inputMode="decimal" value={v ?? ''}
         onChange={(e) => set(c.id, maskCurrencyInput(e.target.value))} placeholder="0,00" />;

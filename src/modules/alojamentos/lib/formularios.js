@@ -30,7 +30,13 @@ export const alojFields = (isNew) => [
   ...(isNew ? [{ k: '_nq', label: 'Quantidade de quartos', type: 'int', hint: 'Cria Quarto 1, Quarto 2… (ajuste depois em Ocupação)' }] : []),
   { section: 'Gestão' },
   { k: 'cnpj_locacao', label: 'Locatário (CNPJ de locação)', ph: 'PHD Assessoria / PHD Engenharia' },
-  { k: 'centro_custo', label: 'Centro de custo', ph: 'Ex.: VALE-CT01' },
+  // `obra`: lista do organograma com escape para digitar (components/UI/CampoObra.jsx).
+  // Escolher a obra escreve o contrato atendido junto — é o mesmo dado visto de
+  // dois lados (o código para o rateio, o cliente para quem lê a ficha).
+  {
+    k: 'centro_custo', label: 'Centro de custo', type: 'obra',
+    preencheDaObra: { projeto: 'cliente' },
+  },
   { k: 'gerente', label: 'Gerente responsável' },
   { k: 'projeto', label: 'Contrato / projeto atendido' },
   { section: 'Contrato de locação' },

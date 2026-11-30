@@ -26,9 +26,11 @@ import {
   REGRAS_VALOR_ATIVAS,
 } from "../lib/reimbursementPolicy.js";
 import { kindMeta } from "../lib/kind.js";
-// Mesma fonte de Cliente/Obra do CC das solicitações do Financeiro: o
-// organograma (projeto backoffice). Uma lista só, para os dois módulos
-// chamarem a mesma obra pelo mesmo código.
+// A lista de obras é a do portal inteiro: uma só, para todo módulo chamar a
+// mesma obra pelo mesmo código.
+import { listarObrasOrganograma } from "../../../services/obrasOrganograma.js";
+// A alocação do mês é outra consulta, e serve a um propósito só: descobrir em
+// qual obra o solicitante está, para sugeri-la.
 import { listarAlocacoesDoMes } from "../../financeiro/app/solicitacoes/contratos.js";
 import CameraCapture from "../components/CameraCapture.jsx";
 import ImageLightbox from "../components/ImageLightbox.jsx";
@@ -112,7 +114,8 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
   // Digita quando não há lista, quando a pessoa escolheu "Outro" ou quando o
   // valor já gravado (edição de um pedido antigo) não está mais no organograma.
   const temLista = !erroObras && obras.length > 0;
-  const obraDigitavel = !temLista || obraOutro || (!!clientObra && !obras.includes(clientObra));
+  const obraDigitavel = !temLista || obraOutro
+    || (!!clientObra && !obras.some((o) => o.codPhd === clientObra));
 
   const total = useMemo(
     () => items.reduce((sum, it) => sum + Number(it.qty || 1) * Number(it.value || 0), 0),
@@ -144,28 +147,40 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
     };
   }, []);
 
-  // A lista de obras e a obra do solicitante saem da mesma consulta ao
-  // organograma. No pedido novo a obra da pessoa já vem escolhida — quem está
-  // em uma obra só (quase todos) não precisa procurá-la na lista. Pedido
-  // existente mantém o que foi gravado: quem preenche é o `preencher`.
+  // Duas consultas ao organograma, com pesos diferentes.
+  //
+  // A LISTA são as obras ativas (a mesma de todo campo de obra do portal, em
+  // services/obrasOrganograma.js). Falhar nela derruba o seletor, então o campo
+  // cai no texto livre.
+  //
+  // A SUGESTÃO é a obra em que o solicitante está alocado no mês, e é só
+  // conforto: quem está em uma obra só (quase todos) não precisa procurá-la na
+  // lista. Falhar nela não tira nada da pessoa — o seletor continua ali —, por
+  // isso ela é engolida em silêncio em vez de marcar `erroObras`.
+  //
+  // Pedido existente mantém o que foi gravado: quem preenche é o `preencher`.
   const nomeSolicitante = nomeCompleto(profile);
   useEffect(() => {
     let active = true;
+    listarObrasOrganograma()
+      .then((lista) => { if (active) { setObras(lista); setLoadingObras(false); } })
+      .catch(() => { if (active) { setErroObras(true); setLoadingObras(false); } });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     listarAlocacoesDoMes()
-      .then(({ obras: lista, alocacoes }) => {
+      .then((alocacoes) => {
         if (!active) return;
-        setObras(lista);
-        setLoadingObras(false);
         const minha = obraDaPessoa(alocacoes, nomeSolicitante);
         setObraSugerida(minha);
         // `atual ||`: não atropela a obra que a pessoa já escolheu enquanto o
         // organograma carregava.
         if (minha && !isEdit) setClientObra((atual) => atual || minha);
       })
-      .catch(() => { if (active) { setErroObras(true); setLoadingObras(false); } });
-    return () => {
-      active = false;
-    };
+      .catch(() => {});
+    return () => { active = false; };
   }, [nomeSolicitante, isEdit]);
 
   // Preenche o formulário com um pedido do banco: ao abrir a edição e depois de
@@ -741,7 +756,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
                     {erroObras
                       ? "Não foi possível carregar o organograma — informe a obra manualmente."
                       : obras.length === 0
-                        ? "Nenhuma obra encontrada no organograma deste mês — informe manualmente."
+                        ? "Nenhuma obra ativa no organograma — informe manualmente."
                         : "Obra digitada à mão."}
                     {temLista && (
                       <>
@@ -768,8 +783,10 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
                     required
                   >
                     <option value="">Selecione a obra…</option>
+                    {/* Rótulo com o cliente ("APER-CT01-CONS — APERAM"): a
+                        despesa se lembra pelo cliente, não pelo código. */}
                     {obras.map((o) => (
-                      <option key={o} value={o}>{o}</option>
+                      <option key={o.codPhd} value={o.codPhd}>{o.rotulo}</option>
                     ))}
                     <option value={OBRA_OUTRA}>Outro (digitar)</option>
                   </select>

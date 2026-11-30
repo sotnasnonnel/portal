@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { camposDoApontamento, normalizarCampo, paraBanco } from './camposEquipe';
+import { corDoProduto } from './cores';
 
 // ============================================================================
 // Camada de dados da Gestão de Horas.
@@ -68,6 +69,61 @@ export async function createProjeto({ gerenciaId, nome, cliente, cor }) {
     .single();
   if (error) throw error;
   return data;
+}
+
+/**
+ * Obras do organograma que ainda não estão em horas_projetos, para a
+ * Configuração da Área oferecer a importação.
+ *
+ * Por que isto existe: a carga de 2026-07-23 trouxe as 84 obras daquele dia e
+ * declarou a manutenção manual daí em diante
+ * (supabase_migration_carga_projetos_organograma.sql). O resultado é que obra
+ * nova do organograma nunca aparecia em Apontar horas, em Horas Extras, no
+ * campo "Projeto" da Mobilização nem no Adicional de Ausência — todos leem esta
+ * tabela. Esta função é o que fecha essa distância sem mexer no histórico: os
+ * apontamentos apontam para horas_projetos.id, então a tabela continua sendo a
+ * tabela, e o organograma só diz o que falta nela.
+ *
+ * A comparação é por TEXTO do código, contra `origem_cod_phd` E `nome`: a carga
+ * gravou os dois, e projeto criado à mão depois tem só o nome.
+ *
+ * Olha horas_projetos INTEIRA, não só a área selecionada (a leitura é livre,
+ * RLS `using(true)`): obra que já existe na área de outro gestor não deve ser
+ * oferecida de novo — duas linhas para a mesma obra dividem o apontamento dela
+ * em duas.
+ */
+export async function obrasNaoCadastradas(obras) {
+  const { data, error } = await supabase.from('horas_projetos').select('nome, origem_cod_phd');
+  if (error) throw error;
+  const jaTem = new Set();
+  for (const p of data || []) {
+    for (const k of [p.origem_cod_phd, p.nome]) {
+      const c = String(k || '').trim().toUpperCase();
+      if (c) jaTem.add(c);
+    }
+  }
+  return (obras || []).filter((o) => !jaTem.has(o.codPhd.toUpperCase()));
+}
+
+/**
+ * Cria em lote as obras escolhidas na área informada. `origem_cod_phd` marca a
+ * procedência, que é o que permite a esta tela saber depois o que já veio do
+ * organograma e o que foi criado à mão.
+ */
+export async function importarObras({ gerenciaId, obras }) {
+  if (!gerenciaId || !obras?.length) return [];
+  const { data, error } = await supabase
+    .from('horas_projetos')
+    .insert(obras.map((o) => ({
+      gerencia_id: gerenciaId,
+      nome: o.codPhd,
+      cliente: o.cliente || null,
+      cor: corDoProduto(o.produto),
+      origem_cod_phd: o.codPhd,
+    })))
+    .select();
+  if (error) throw error;
+  return data || [];
 }
 
 export async function updateProjeto(id, patch) {
@@ -224,6 +280,19 @@ export async function definirAcessoEmMassa({ projetoId, pessoas, permitido, defi
 //   admin/super            -> tudo (a RLS libera).
 // Só o 'usuario' precisa do filtro explícito por colaborador; para a gestão
 // deixamos a RLS devolver a subárvore. Filtro por intervalo limita o payload.
+// Colunas que normalizeApont realmente usa. Era `select('*')`, e as três que
+// sobravam custavam caro na escala do histórico importado: `criado_em` e
+// `origem` nenhuma tela lê, e `ativ` é o legado mais antigo das atividades
+// controladas — ZERO linhas das 44.576 têm algo nele, mas por ser NOT NULL
+// default '{}' ele viajava como `"ativ":[]` em toda linha.
+// Medido em 2025 (17.423 linhas): 9.249 kB de JSON com `*`, 6.869 kB assim.
+const COLUNAS_LISTA = [
+  'id', 'colaborador_id', 'gerencia_id', 'projeto_id', 'descricao',
+  'inicio', 'fim', 'duracao_ms',
+  // o catálogo fixo legado, que camposDoApontamento lê quando `campos` é vazio
+  'sigla', 'tarefa', 'etiqueta', 'tarefa2', 'campos',
+].join(', ');
+
 // Paginado: o Supabase devolve no máximo 1000 linhas por consulta, e a equipe
 // inteira passa disso em um mês (o dashboard chegou a mostrar "1000" cravado).
 // A consulta é montada de novo a cada página porque .range() acumula no mesmo
@@ -234,7 +303,7 @@ export async function fetchApontamentos({ role, colaboradorId, sinceTs, ateTs } 
   const montar = () => {
     let q = supabase
       .from('horas_apontamentos')
-      .select('*')
+      .select(COLUNAS_LISTA)
       .order('inicio', { ascending: false })
       .order('id', { ascending: true });
     if (role !== 'coordenador' && role !== 'gestor') {

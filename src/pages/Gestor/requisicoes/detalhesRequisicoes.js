@@ -39,17 +39,42 @@ export async function carregarDetalhesLista(sols) {
 }
 
 /**
- * Resolvedor código -> { completo, cliente }. Junta os projetos do portal
- * (cliente) e as obras do organograma no Backoffice (código completo). Sem
- * chave estrangeira entre os bancos: o vínculo é pelo texto do código.
+ * Resolvedor código -> { completo, cliente }.
+ *
+ * O cliente agora vem do ORGANOGRAMA (portal_organograma_contrato, que colou o
+ * `contratos.cliente` em cada obra). Antes a única fonte de cliente era
+ * horas_projetos, e para o código que não estava lá o resolvedor caía na
+ * heurística de sigla de projetos.js — "ADMB-CT27" -> "ADMB" -> procura um
+ * cliente que comece assim. A obra do organograma responde isso sem adivinhar.
+ *
+ * horas_projetos continua entrando, em segundo lugar: ele cobre o que NÃO é obra
+ * do organograma (projeto criado à mão na Configuração da Área) e os códigos
+ * antigos, de antes do campo virar lista.
+ *
+ * Sem chave estrangeira entre os bancos: o vínculo é pelo texto do código.
  * Falha de rede numa fonte não derruba a tela: ela só deixa de completar.
  */
 export async function carregarResolvedorProjeto() {
   const [proj, obras] = await Promise.all([
     supabase.from('horas_projetos').select('nome, cliente, origem_cod_phd'),
-    supabaseBackoffice.from('portal_organograma_obra').select('cod_phd, cod_ct'),
+    supabaseBackoffice.from('portal_organograma_contrato').select('cod_phd, cod_ct, cliente'),
   ].map((p) => Promise.resolve(p).catch((e) => ({ data: null, error: e }))));
   if (proj.error) console.warn('Projetos do portal:', proj.error.message);
   if (obras.error) console.warn('Obras do organograma:', obras.error.message);
-  return criarResolvedorProjeto({ projetos: proj.data || [], obras: obras.data || [] });
+
+  const doOrganograma = obras.data || [];
+  return criarResolvedorProjeto({
+    // `obras` completa "ADMB-CT27" em "ADMB-CT27-GERE" (casa por cod_ct).
+    obras: doOrganograma,
+    // `projetos` é quem dá o cliente. A obra do organograma entra DEPOIS das do
+    // portal, de propósito: projetos.js monta o mapa com `.set()`, então o
+    // último a chegar é o que vale — e entre o cliente digitado na Configuração
+    // da Área e o do organograma, manda o organograma.
+    projetos: [
+      ...(proj.data || []),
+      ...doOrganograma
+        .filter((o) => o.cliente)
+        .map((o) => ({ nome: o.cod_phd, cliente: o.cliente, origem_cod_phd: o.cod_phd })),
+    ],
+  });
 }

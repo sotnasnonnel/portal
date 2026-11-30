@@ -38,6 +38,7 @@ import AusenciasProximas from './AusenciasProximas';
 import DestaqueDoDia from './DestaqueDoDia';
 import AprovacoesHome from './AprovacoesHome';
 import BuscaPortal from './BuscaPortal';
+import ContratosHome from './ContratosHome';
 import AvisosHome from '../Avisos/AvisosHome';
 import { iniciais, nomeProprio } from '../../utils/pessoas';
 import { areasGestaoPessoas } from '../../components/Layout/nav';
@@ -430,6 +431,11 @@ export default function Home() {
 
           {/* Avisos da empresa (pages/Avisos): os mais recentes, um banner por vez. */}
           <AvisosHome />
+
+          {/* Manutenção do cadastro de contratos. Só o super admin vê, e só
+              quando há contrato sem o nome do cliente — o próprio componente
+              decide isso e devolve null no resto do tempo. */}
+          <ContratosHome />
 
           <h2 className="home-mods-tit">Seus módulos</h2>
           <div className="home-cards">

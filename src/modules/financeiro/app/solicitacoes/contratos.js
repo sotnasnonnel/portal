@@ -1,20 +1,26 @@
 import { supabaseBackoffice } from '../../../../services/supabaseBackoffice';
 import { distinctMonths, resolveDefaultMonth } from '../../../../pages/Gestor/organograma/organogramaData';
 
-// Os "contratos" (CC) do formulário de Cartão Virtual vêm do ORGANOGRAMA, que
-// mora no projeto backoffice_phd (banco separado, cliente read-only próprio).
-// Contrato = organograma_alocacao.obra_cod_phd. A lista é ABERTA (todos os
-// contratos do mês), não filtrada por usuário.
+// Quem está alocado em qual obra, no organograma do mês vigente.
+//
+// A LISTA de obras para escolher no formulário NÃO está mais aqui: é a do portal
+// inteiro, em src/services/obrasOrganograma.js (as obras com status ATIVO). Até
+// 2026-11 o Cartão Virtual montava o seletor de CC com as obras ALOCADAS no mês,
+// e isso escondia metade dos contratos — 53 obras alocadas contra 113 ativas.
+// Um cartão se pede justamente para a obra que está começando, a que ainda não
+// tem ninguém no organograma do mês.
+//
+// O que sobrou é a alocação em si, que só o Reembolso usa: para sugerir a obra
+// do próprio solicitante.
 
 /**
- * Alocações do mês vigente do organograma:
- * `{ obras: ['APER-CT01-CONS', …], alocacoes: [{ nome, obra, percentual }] }`.
+ * Alocações do mês vigente: `[{ nome, obra, percentual }]`.
  * Mês: corrente se existir, senão o mais recente com dados (mesma regra da
- * Consulta Organograma). As obras vêm ordenadas (pt-BR).
+ * Consulta Organograma).
  *
- * `alocacoes` traz o nome da pessoa para quem precisa saber a obra DELA (o
- * reembolso sugere a obra do solicitante). O nome é o do organograma, que é
- * abreviado e não tem chave estrangeira com o portal — quem compara resolve.
+ * `nome` é o do organograma, que é abreviado ("ADAILTON ANDRADE") e não tem
+ * chave estrangeira com o portal — quem compara resolve (ver
+ * reembolso/lib/obraDaPessoa.js).
  * Lança em erro de rede/consulta — o chamador distingue "erro" de "vazio".
  */
 export async function listarAlocacoesDoMes() {
@@ -22,7 +28,7 @@ export async function listarAlocacoesDoMes() {
     .from('portal_organograma_meses').select('mes');
   if (eMeses) throw eMeses;
   const mes = resolveDefaultMonth(distinctMonths(mesesRows), new Date());
-  if (!mes) return { obras: [], alocacoes: [] };
+  if (!mes) return [];
 
   const { data, error } = await supabaseBackoffice
     .from('portal_organograma_alocacao')
@@ -30,25 +36,11 @@ export async function listarAlocacoesDoMes() {
     .eq('mes', mes);
   if (error) throw error;
 
-  const contratos = new Set();
-  const alocacoes = [];
-  for (const r of data || []) {
-    if (!r.obra_cod_phd) continue;
-    contratos.add(r.obra_cod_phd);
-    alocacoes.push({
+  return (data || [])
+    .filter((r) => r.obra_cod_phd)
+    .map((r) => ({
       nome: r.colaborador?.nome ?? '',
       obra: r.obra_cod_phd,
       percentual: Number(r.percentual ?? 0),
-    });
-  }
-  return {
-    obras: [...contratos].sort((a, b) => a.localeCompare(b, 'pt-BR')),
-    alocacoes,
-  };
-}
-
-/** Só a lista de contratos (CC) do mês, para quem não precisa de quem está onde. */
-export async function listarTodosContratos() {
-  const { obras } = await listarAlocacoesDoMes();
-  return obras;
+    }));
 }

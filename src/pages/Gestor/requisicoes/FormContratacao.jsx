@@ -6,6 +6,7 @@ import { useRequisicaoForm } from './useRequisicaoForm';
 import { camposVisiveis, estadoInicial, validar, montarPayload } from '../../../config/formularioContratacao';
 import { chavePreco, formatarPreco, comItensExtras } from '../../../config/precosItens';
 import { carregarCatalogoPrecos } from '../../../services/precosItens';
+import CampoObra from '../../../components/UI/CampoObra';
 import '../../../components/UI/Components.css';
 import '../Gestor.css';
 import './Requisicoes.css';
@@ -64,6 +65,9 @@ export default function FormContratacao() {
 
   const renderCampo = (c) => {
     const val = form[c.id];
+    if (c.tipo === 'obra') {
+      return <CampoObra value={val} onChange={(cod) => set(c.id, cod)} ariaLabel={c.label} />;
+    }
     if (c.tipo === 'date' || c.tipo === 'text' || c.tipo === 'number') {
       return (
         <input

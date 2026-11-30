@@ -20,6 +20,7 @@ import {
 } from '../../lib/faturas';
 import { fmtDate } from '../../lib/formato';
 import { excluirRegistro, removerAnexos, salvarRegistro } from '../../lib/frota';
+import CampoObra from '../../../../components/UI/CampoObra';
 
 const listaDe = (v) => {
   if (v == null) return [];
@@ -65,7 +66,12 @@ function Campo({
   const id = `frota-fd-${campo.k}`;
   const mudar = (e) => onChange(e.target.value);
   let input;
-  if (campo.t === 'vinc') {
+  if (campo.t === 'obra') {
+    // CT do organograma. Era datalist alimentado pelos próprios veículos já
+    // cadastrados (listasDoForm), que transforma erro de digitação em sugestão
+    // válida e propaga o engano para o lançamento seguinte.
+    input = <CampoObra id={id} value={valor} ariaLabel={campo.l} onChange={(cod) => onChange(cod)} />;
+  } else if (campo.t === 'vinc') {
     // Vínculo do condutor: só veículo ativo, com a ocupação da placa (sem contar o próprio condutor).
     const ativos = veiculosParaFatura(veiculos);
     input = (
