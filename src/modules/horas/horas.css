@@ -180,6 +180,24 @@
   }
 }
 
+/* O Recharts põe tabindex no wrapper e no SVG para navegação por teclado. O
+   efeito colateral é que clicar numa barra FOCAVA o gráfico inteiro, e o
+   navegador desenhava a moldura preta padrão em volta do quadro todo — parecia
+   que o clique tinha pegado o quadro, não a barra.
+   Tira o anel do clique de mouse e devolve um anel da marca no foco por
+   teclado, que é quem precisa dele. */
+.horasRoot .recharts-wrapper:focus,
+.horasRoot .recharts-surface:focus,
+.horasRoot .recharts-wrapper *:focus {
+  outline: none;
+}
+.horasRoot .recharts-wrapper:focus-visible,
+.horasRoot .recharts-surface:focus-visible {
+  outline: 2px solid var(--mod-accent);
+  outline-offset: 2px;
+  border-radius: var(--h-radius-md, 8px);
+}
+
 /* Barras deitadas (BarrasDeitadas em Charts.jsx): com muitas linhas o gráfico
    fica mais alto que o quadro e rola aqui dentro. */
 .horas-chart-rola {
@@ -1349,6 +1367,33 @@
 }
 .horas-modal-lg {
   width: 760px;
+}
+
+/* Popup de detalhe dos gráficos (Dashboard). Três coisas estavam ruins nele:
+   a tabela tem 6 ou 7 colunas e em 760px rolava de lado; o `overflow: auto` do
+   .horas-modal fazia o MODAL INTEIRO rolar, então o título e o "Total: Xh em N
+   apontamentos" saíam de vista justamente quando a lista era longa; e o
+   cabeçalho da tabela ia junto, deixando quem rolava sem saber que coluna era
+   qual. Com o histórico de 2022-2026 importado uma fatia dessas passa de mil
+   linhas, o que torna os três um problema de verdade.
+
+   Aqui o modal NÃO rola: ele é uma coluna flex e quem rola é a tabela, com o
+   cabeçalho preso (horas-table-scroll, o mesmo de Registros). */
+.horas-modal-xl {
+  width: 1180px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* min-height: 0 é o que deixa o filho encolher — sem ele o flex item mantém a
+   altura do conteúdo e nada rola. */
+.horas-modal-xl > .horas-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Dentro do modal a altura vem do flex, não do teto pensado para a página. */
+.horas-modal-xl > .horas-table-scroll {
+  max-height: none;
 }
 .horas-modal .horas-fld {
   margin-bottom: 13px;

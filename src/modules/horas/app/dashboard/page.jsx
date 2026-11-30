@@ -3,7 +3,7 @@ import { FileSpreadsheet, MousePointerClick } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { fetchApontamentos, fetchProjetos, fetchColaboradores, fetchGerencias } from '../../lib/data';
 import { agruparHoras, serieDiaria, somaMs } from '../../lib/aggregate';
-import { fmtHoras, startOfDay, startOfWeek, startOfMonth, periodoPadrao, intervaloTs, semanasUteis, semanaUtil } from '../../lib/format';
+import { fmtHoras, startOfDay, startOfWeek, startOfMonth, periodoInicial, intervaloTs, semanasUteis, semanaUtil } from '../../lib/format';
 import { escopo, isGestao } from '../../lib/roles';
 import { lookupProjetos, lookupColaboradores, gerentesDoEscopo } from '../../lib/lookups';
 import { labelsUsados, valorDoCampo } from '../../lib/camposEquipe';
@@ -12,6 +12,7 @@ import ApontamentosTable from '../components/ApontamentosTable';
 import Modal from '../components/Modal';
 import Aviso, { Carregando } from '../components/Aviso';
 import SearchableSelect from '../components/SearchableSelect';
+import SeletorAno from '../components/SeletorAno';
 import AusenciasProximaSemana from '../components/AusenciasProximaSemana';
 
 export default function DashboardPage() {
@@ -27,7 +28,7 @@ export default function DashboardPage() {
   const [gerencias, setGerencias] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
-  const [range, setRange] = useState(() => periodoPadrao(30));
+  const [range, setRange] = useState(periodoInicial);
   const [filtro, setFiltro] = useState({ projeto: '', gerente: '', colab: '' });
   const [quebra, setQuebra] = useState(''); // campo do apontamento escolhido
   const [popup, setPopup] = useState(null);
@@ -230,6 +231,8 @@ export default function DashboardPage() {
     {
       id: 'projeto',
       titulo: 'Horas por projeto',
+      // Ranking, não rosca: a pergunta aqui é "onde as horas foram". O porquê
+      // está em RankingHoras (Charts.jsx).
       chart: (
         <RankingHoras
           data={porProjeto}
@@ -324,6 +327,8 @@ export default function DashboardPage() {
       {/* Filtros: período (consulta ao banco) + gerência/projeto/colaborador (na tela) */}
       <div className="horas-card">
         <div className="horas-toolbar" style={{ marginBottom: 0 }}>
+          {/* Antes do De/Até: é o atalho, e o range fica como o ajuste fino. */}
+          <SeletorAno id="horas-dash-ano" range={range} onChange={setRange} />
           <div className="horas-fld" style={{ maxWidth: 230 }}>
             <label htmlFor="horas-dash-semana">Semana</label>
             <select
@@ -489,12 +494,14 @@ export default function DashboardPage() {
       ) : null}
 
       {popup ? (
-        <Modal titulo={popup.title} onClose={() => setPopup(null)} fechar className="horas-modal-lg">
+        <Modal titulo={popup.title} onClose={() => setPopup(null)} fechar className="horas-modal-xl">
           <p className="horas-modal-msg">
             Total: <b>{fmtHoras(somaMs(popup.list))}</b> em {popup.list.length} apontamento(s).
           </p>
+          {/* horas-table-scroll: cabeçalho preso enquanto o corpo rola — o mesmo
+              de Registros. Quem dá a altura aqui é o flex do horas-modal-xl. */}
           <div
-            className="horas-table-wrap"
+            className="horas-table-wrap horas-table-scroll"
             style={{ border: '1px solid var(--h-border)', borderRadius: 'var(--h-radius-lg)' }}
           >
             <ApontamentosTable

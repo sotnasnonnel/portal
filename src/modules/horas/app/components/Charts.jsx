@@ -51,6 +51,20 @@ const cortaTick = (v) => {
 // true quando não há nada a plotar (lista vazia ou tudo zerado)
 const semDados = (data) => !data.length || data.every((d) => !(d.ms ?? d.horas));
 
+/**
+ * O nome da fatia/barra clicada.
+ *
+ * O clique fica na BARRA, não no gráfico. Estava no <BarChart>, e ali o
+ * onClick dispara em QUALQUER ponto do quadro — clicar no vazio acima de uma
+ * barra abria o popup da barra mais próxima do cursor, que é o que parecia
+ * "cliquei em outra coisa". No <Bar> o alvo é só o retângulo desenhado.
+ *
+ * O Recharts entrega o ponto de formas diferentes conforme o elemento (às
+ * vezes com o dado em `payload`, às vezes espalhado na raiz), então olha nos
+ * dois lugares em vez de depender do formato de uma versão.
+ */
+const nomeDaBarra = (entry) => entry?.payload?.name ?? entry?.name ?? null;
+
 // Barras deitadas: o nome fica à esquerda, na horizontal, com espaço para ~26
 // caracteres (16 no celular) em vez dos 14 inclinados das barras em pé. Cada
 // linha tem altura fixa; se não couberem no quadro, ele rola por dentro em vez
@@ -74,7 +88,6 @@ function BarrasDeitadas({ data, onSelect, estreito }) {
             layout="vertical"
             margin={{ top: 4, right: 56, left: 4, bottom: 4 }}
             barCategoryGap={6}
-            onClick={(s) => s?.activeLabel && onSelect?.(s.activeLabel)}
           >
             <CartesianGrid stroke={GRID} horizontal={false} />
             <XAxis type="number" hide />
@@ -89,7 +102,15 @@ function BarrasDeitadas({ data, onSelect, estreito }) {
               tickFormatter={corta}
             />
             <Tooltip formatter={fmtTip} cursor={{ fill: 'rgba(196,74,40,.06)' }} />
-            <Bar dataKey="horas" fill={PRIMARY} radius={[0, 6, 6, 0]} cursor="pointer" minPointSize={2} maxBarSize={22}>
+            <Bar
+              dataKey="horas"
+              fill={PRIMARY}
+              radius={[0, 6, 6, 0]}
+              cursor="pointer"
+              minPointSize={2}
+              maxBarSize={22}
+              onClick={(entry) => { const n = nomeDaBarra(entry); if (n) onSelect?.(n); }}
+            >
               <LabelList dataKey="horas" position="right" formatter={fmtPonta} style={tickStyle} />
             </Bar>
           </BarChart>
@@ -112,11 +133,7 @@ export function BrandBarChart({ data, onSelect }) {
   const inclina = !estreito && (data.length > 6 || data.some((d) => String(d.name ?? '').length > 10));
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart
-        data={data}
-        margin={{ top: 8, right: 12, left: 4, bottom: inclina ? 8 : 4 }}
-        onClick={(s) => s?.activeLabel && onSelect?.(s.activeLabel)}
-      >
+      <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: inclina ? 8 : 4 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         {/* interval 0 força todos os rótulos; em tela estreita eles se sobrepõem
             e viram sopa de letras, então deixa o Recharts ralear. */}
@@ -134,7 +151,14 @@ export function BrandBarChart({ data, onSelect }) {
         />
         <YAxis tick={tickStyle} tickLine={false} axisLine={false} width={estreito ? 38 : 54} tickFormatter={fmtEixoY} />
         <Tooltip formatter={fmtTip} cursor={{ fill: 'rgba(196,74,40,.06)' }} />
-        <Bar dataKey="horas" fill={PRIMARY} radius={[6, 6, 0, 0]} cursor="pointer" minPointSize={2} />
+        <Bar
+          dataKey="horas"
+          fill={PRIMARY}
+          radius={[6, 6, 0, 0]}
+          cursor="pointer"
+          minPointSize={2}
+          onClick={(entry) => { const n = nomeDaBarra(entry); if (n) onSelect?.(n); }}
+        />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -144,6 +168,10 @@ export function BrandLineChart({ data, onSelect }) {
   if (semDados(data)) return <Empty />;
   return (
     <ResponsiveContainer width="100%" height="100%">
+      {/* Aqui o clique FICA no gráfico, ao contrário das barras: uma linha não
+          tem área clicável, e um ponto de 3px de raio é alvo pequeno demais.
+          Pegar o dia mais próximo do cursor é o comportamento certo para a
+          evolução diária — não "conserte" isto para imitar as barras. */}
       <LineChart
         data={data}
         margin={{ top: 8, right: 12, left: 4, bottom: 4 }}
@@ -254,7 +282,7 @@ export function BrandPieChart({ data, onSelect }) {
           innerRadius="48%"
           outerRadius="82%"
           paddingAngle={1}
-          onClick={(entry) => entry?.name && onSelect?.(entry.name)}
+          onClick={(entry) => { const n = nomeDaBarra(entry); if (n) onSelect?.(n); }}
           cursor="pointer"
         >
           {data.map((_, i) => (

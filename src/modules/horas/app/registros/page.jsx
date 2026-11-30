@@ -11,7 +11,7 @@ import {
   updateApontamento,
   deleteApontamento,
 } from '../../lib/data';
-import { fmtHoras, periodoPadrao, intervaloTs } from '../../lib/format';
+import { fmtHoras, periodoInicial, intervaloTs } from '../../lib/format';
 import { isGestao } from '../../lib/roles';
 import { lookupProjetos, lookupColaboradores, lookupGerencias, gerentesDoEscopo } from '../../lib/lookups';
 import { labelsUsados, valorDoCampo } from '../../lib/camposEquipe';
@@ -19,6 +19,7 @@ import ApontamentosTable from '../components/ApontamentosTable';
 import ApontamentoModal from '../components/ApontamentoModal';
 import ConfirmModal from '../components/ConfirmModal';
 import SearchableSelect from '../components/SearchableSelect';
+import SeletorAno from '../components/SeletorAno';
 import Aviso, { AvisoTemporario, Carregando } from '../components/Aviso';
 
 export default function RegistrosPage() {
@@ -32,7 +33,7 @@ export default function RegistrosPage() {
   const [gerencias, setGerencias] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
-  const [range, setRange] = useState(() => periodoPadrao(30));
+  const [range, setRange] = useState(periodoInicial);
   const [filtro, setFiltro] = useState({ projeto: '', gerente: '', colab: '' });
   const [aEditar, setAEditar] = useState(null); // { apont, campos }
   const [aDuplicar, setADuplicar] = useState(null); // { apont, campos }
@@ -218,6 +219,8 @@ export default function RegistrosPage() {
 
       <div className="horas-card">
         <div className="horas-toolbar">
+          {/* Antes do De/Até: é o atalho, e o range fica como o ajuste fino. */}
+          <SeletorAno id="horas-reg-ano" range={range} onChange={setRange} />
           <div className="horas-fld" style={{ maxWidth: 150 }}>
             <label htmlFor="horas-reg-de">De</label>
             <input id="horas-reg-de" type="date" value={range.de} onChange={(e) => setRange((r) => ({ ...r, de: e.target.value }))} />

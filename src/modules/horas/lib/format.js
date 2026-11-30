@@ -115,3 +115,51 @@ export function intervaloTs({ de, ate }) {
     ateTs: ate ? meiaNoiteLocal(ate) + 86400000 : null,
   };
 }
+
+// ---- Filtro por ano ------------------------------------------------------
+// O range de datas sozinho não serve para olhar o histórico: com anos de
+// apontamento, escolher "2024" na mão é mexer em dois campos de data e acertar
+// 01/01 e 31/12. O seletor de ano faz isso num clique; o range continua ali para
+// quem quer um pedaço do ano.
+
+/**
+ * O ano inteiro como {de, ate}. O ano CORRENTE para em hoje — "2026" deve
+ * dizer o que existe até agora, não prometer dezembro.
+ */
+export function periodoDoAno(ano, agora = Date.now()) {
+  const hoje = toDateInput(agora);
+  const fim = `${ano}-12-31`;
+  return { de: `${ano}-01-01`, ate: fim > hoje ? hoje : fim };
+}
+
+/** O ano quando o range é exatamente um ano inteiro (ver periodoDoAno); senão ''. */
+export function anoDoPeriodo(range, agora = Date.now()) {
+  const ano = String(range?.de || '').slice(0, 4);
+  if (!/^\d{4}$/.test(ano)) return '';
+  const esperado = periodoDoAno(ano, agora);
+  return range.de === esperado.de && range.ate === esperado.ate ? ano : '';
+}
+
+/**
+ * Anos oferecidos no seletor: o corrente e os quatro anteriores.
+ *
+ * Cinco e não "desde o primeiro apontamento" porque a tela busca os
+ * apontamentos DO período escolhido — ela não sabe quais anos existem antes de
+ * escolher um. Uma consulta só para montar o seletor custaria uma ida ao banco
+ * em toda carga de tela, e quem precisa de algo mais antigo tem o range na mão.
+ */
+export function anosParaFiltro(agora = Date.now()) {
+  const atual = new Date(agora).getFullYear();
+  return Array.from({ length: 5 }, (_, i) => String(atual - i));
+}
+
+/**
+ * Período com que Dashboard e Registros abrem: o ANO CORRENTE.
+ *
+ * Era `periodoPadrao(30)`. Com o histórico do Clockify importado (2022-2026),
+ * abrir em 30 dias dava a impressão de que a equipe tinha três anos de nada —
+ * o gráfico mostrava o mês, não o trabalho. O ano corrente é o recorte que
+ * responde "como foi até aqui" sem a pessoa tocar no filtro.
+ */
+export const periodoInicial = (agora = Date.now()) =>
+  periodoDoAno(new Date(agora).getFullYear(), agora);
