@@ -21,7 +21,15 @@ export function useAuth() {
         ? { id: session.user.id, full_name: user?.nome ?? '', email: user?.email ?? '', role: 'solicitante' }
         : null);
     if (!base) return null;
-    return { ...base, isAdmin: base.role === 'admin' || finAdmin };
+    // O nome que o pedido grava e exibe é o COMPLETO do cadastro do DP
+    // (colaboradores.nome, em maiúsculas). `reembolso_profiles` tem um
+    // display_name com dois nomes ("ADAILTON ANDRADE") e um full_name que, para
+    // quem entrou antes do cadastro, veio do Azure incompleto ("Bruno Souza").
+    return {
+      ...base,
+      full_name: user?.nome || base.full_name,
+      isAdmin: base.role === 'admin' || finAdmin,
+    };
   }, [reembolsoProfile, session, user]);
 
   return {

@@ -2,6 +2,7 @@ import { supabase } from "../lib/supabase.js";
 import { cachedQuery, invalidateCache } from "../lib/supabaseCache.js";
 import { uploadNfImage, signedUrl, removeNfImages } from "./nfStorage.js";
 import { computePaymentDate } from "../lib/reimbursementPolicy.js";
+import { nomeCompleto } from "../lib/nomes.js";
 
 // Prefixos de cache. Chaves de list/detail incluem o userId porque o que cada
 // um vê depende da RLS (auth.uid) — evita servir dados de um usuário para outro.
@@ -311,7 +312,7 @@ export async function updateReimbursementStatus(id, status, actor, note, approve
   const patch = { status };
   if (status === STATUS.APROVADO || status === STATUS.REPROVADO) {
     patch.decided_by_id = actor?.id ?? null;
-    patch.decided_by_name = actor?.display_name || actor?.full_name || null;
+    patch.decided_by_name = nomeCompleto(actor) || null;
     patch.decided_at = new Date().toISOString();
     // justificativa só faz sentido na reprovação; ao aprovar, limpa qualquer anterior
     patch.decision_note = status === STATUS.REPROVADO ? note?.trim() || null : null;

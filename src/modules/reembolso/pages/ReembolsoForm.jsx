@@ -16,6 +16,8 @@ import { extractNfFromDataUrl } from "../services/nfExtraction.js";
 import { compressImageToDataUrl, ANEXO_ACCEPT } from "../lib/image.js";
 import { formatCurrency, todayIso } from "../lib/format.js";
 import { makeKey, newItem, itemsFromExtraction } from "../lib/nfCapture.js";
+import { nomeCompleto } from "../lib/nomes.js";
+import { obraDaPessoa } from "../lib/obraDaPessoa.js";
 import { itensDaPlanilha, colunasDoModelo } from "../lib/planilhaItens.js";
 import {
   evaluatePolicyOverage,
@@ -27,7 +29,7 @@ import { kindMeta } from "../lib/kind.js";
 // Mesma fonte de Cliente/Obra do CC das solicitações do Financeiro: o
 // organograma (projeto backoffice). Uma lista só, para os dois módulos
 // chamarem a mesma obra pelo mesmo código.
-import { listarTodosContratos } from "../../financeiro/app/solicitacoes/contratos.js";
+import { listarAlocacoesDoMes } from "../../financeiro/app/solicitacoes/contratos.js";
 import CameraCapture from "../components/CameraCapture.jsx";
 import ImageLightbox from "../components/ImageLightbox.jsx";
 import PolicyNotice from "../components/PolicyNotice.jsx";
@@ -103,6 +105,9 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
   const [loadingObras, setLoadingObras] = useState(true);
   const [erroObras, setErroObras] = useState(false);
   const [obraOutro, setObraOutro] = useState(false);
+  // Obra em que o solicitante está alocado no organograma do mês: entra
+  // pré-preenchida no pedido novo (ver lib/obraDaPessoa.js).
+  const [obraSugerida, setObraSugerida] = useState("");
 
   // Digita quando não há lista, quando a pessoa escolheu "Outro" ou quando o
   // valor já gravado (edição de um pedido antigo) não está mais no organograma.
@@ -139,15 +144,29 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
     };
   }, []);
 
+  // A lista de obras e a obra do solicitante saem da mesma consulta ao
+  // organograma. No pedido novo a obra da pessoa já vem escolhida — quem está
+  // em uma obra só (quase todos) não precisa procurá-la na lista. Pedido
+  // existente mantém o que foi gravado: quem preenche é o `preencher`.
+  const nomeSolicitante = nomeCompleto(profile);
   useEffect(() => {
     let active = true;
-    listarTodosContratos()
-      .then((lista) => { if (active) { setObras(lista); setLoadingObras(false); } })
+    listarAlocacoesDoMes()
+      .then(({ obras: lista, alocacoes }) => {
+        if (!active) return;
+        setObras(lista);
+        setLoadingObras(false);
+        const minha = obraDaPessoa(alocacoes, nomeSolicitante);
+        setObraSugerida(minha);
+        // `atual ||`: não atropela a obra que a pessoa já escolheu enquanto o
+        // organograma carregava.
+        if (minha && !isEdit) setClientObra((atual) => atual || minha);
+      })
       .catch(() => { if (active) { setErroObras(true); setLoadingObras(false); } });
     return () => {
       active = false;
     };
-  }, []);
+  }, [nomeSolicitante, isEdit]);
 
   // Preenche o formulário com um pedido do banco: ao abrir a edição e depois de
   // salvar o rascunho (as notas novas passam a ser as já gravadas — senão o
@@ -407,7 +426,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
       client_obra: clientObra.trim() || null,
       billable_to_client: billable === "" ? null : billable === "sim",
       manager_id: selfApprove ? null : managerId || null,
-      manager_name: selfApprove ? null : manager?.display_name || manager?.full_name || null,
+      manager_name: selfApprove ? null : nomeCompleto(manager) || null,
       pix_key: pixKey.trim() || null,
       notes: notes.trim() || null,
       status: STATUS.RASCUNHO,
@@ -433,7 +452,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
           header: {
             ...header,
             requester_id: profile?.id ?? "anon",
-            requester_name: profile?.display_name || profile?.full_name || "Convidado",
+            requester_name: nomeCompleto(profile) || "Convidado",
             kind: meta.kind,
           },
           items: draftItems,
@@ -517,7 +536,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
           client_obra: clientObra.trim(),
           billable_to_client: billableToClient,
           manager_id: selfApprove ? null : managerId,
-          manager_name: selfApprove ? null : manager?.display_name || manager?.full_name || null,
+          manager_name: selfApprove ? null : nomeCompleto(manager) || null,
           pix_key: pixKey.trim() || null,
           notes: notes.trim() || null,
           ...(isAdiantamento ? { payment_date: neededDate || null } : {}),
@@ -525,7 +544,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
             ? {
                 status: STATUS.APROVADO,
                 decided_by_id: profile?.id ?? null,
-                decided_by_name: profile?.display_name || profile?.full_name || null,
+                decided_by_name: nomeCompleto(profile) || null,
                 decided_at: new Date().toISOString(),
               }
             : { status: STATUS.EM_ANALISE }),
@@ -558,7 +577,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
           client_obra: clientObra.trim(),
           billable_to_client: billableToClient,
           manager_id: managerId,
-          manager_name: manager?.display_name || manager?.full_name || null,
+          manager_name: nomeCompleto(manager) || null,
           pix_key: pixKey.trim() || null,
           notes: notes.trim() || null,
           rev: (currentRev ?? 1) + 1,
@@ -584,12 +603,12 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
     const { data, error: submitError } = await createReimbursement({
       header: {
         requester_id: profile?.id ?? "anon",
-        requester_name: profile?.display_name || profile?.full_name || "Convidado",
+        requester_name: nomeCompleto(profile) || "Convidado",
         request_date: requestDate,
         client_obra: clientObra.trim(),
         billable_to_client: billableToClient,
         manager_id: selfApprove ? null : managerId,
-        manager_name: selfApprove ? null : manager?.display_name || manager?.full_name || null,
+        manager_name: selfApprove ? null : nomeCompleto(manager) || null,
         pix_key: pixKey.trim() || null,
         notes: notes.trim() || null,
         kind: meta.kind,
@@ -600,7 +619,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
           ? {
               status: STATUS.APROVADO,
               decided_by_id: profile?.id ?? null,
-              decided_by_name: profile?.display_name || profile?.full_name || null,
+              decided_by_name: nomeCompleto(profile) || null,
               decided_at: new Date().toISOString(),
             }
           : {}),
@@ -635,7 +654,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
   // Quem aprova depois: do gestor escolhido ou, no pedido do próprio gestor, dele.
   const nomeGestor = (gid) => {
     const g = gestores.find((x) => x.id === gid);
-    return g ? g.display_name || g.full_name : "";
+    return nomeCompleto(g);
   };
   const aprovadorFinal = segundaAlcada[selfApprove ? profile?.id : managerId] || null;
 
@@ -684,7 +703,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
           <div className="grid-2">
             <label className="field">
               <span>Nome</span>
-              <input value={profile?.display_name || profile?.full_name || ""} disabled />
+              <input value={nomeCompleto(profile)} disabled />
             </label>
             <label className="field">
               <span>Data</span>
@@ -739,20 +758,29 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
                   </small>
                 </>
               ) : (
-                <select
-                  value={clientObra}
-                  onChange={(e) => {
-                    if (e.target.value === OBRA_OUTRA) { setObraOutro(true); setClientObra(""); return; }
-                    setClientObra(e.target.value);
-                  }}
-                  required
-                >
-                  <option value="">Selecione a obra…</option>
-                  {obras.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                  <option value={OBRA_OUTRA}>Outro (digitar)</option>
-                </select>
+                <>
+                  <select
+                    value={clientObra}
+                    onChange={(e) => {
+                      if (e.target.value === OBRA_OUTRA) { setObraOutro(true); setClientObra(""); return; }
+                      setClientObra(e.target.value);
+                    }}
+                    required
+                  >
+                    <option value="">Selecione a obra…</option>
+                    {obras.map((o) => (
+                      <option key={o} value={o}>{o}</option>
+                    ))}
+                    <option value={OBRA_OUTRA}>Outro (digitar)</option>
+                  </select>
+                  {/* A obra veio pré-preenchida: dizer de onde, para a despesa
+                      de outra obra não passar batida. */}
+                  {obraSugerida && clientObra === obraSugerida && (
+                    <small className="field-hint">
+                      Sua obra no organograma deste mês. Troque se a despesa for de outra.
+                    </small>
+                  )}
+                </>
               )}
             </label>
             <label className="field">
@@ -798,7 +826,7 @@ export default function ReembolsoForm({ kind = "reembolso" }) {
                     .filter((g) => g.id !== profile?.id)
                     .map((g) => (
                       <option key={g.id} value={g.id}>
-                        {g.display_name || g.full_name}
+                        {nomeCompleto(g)}
                       </option>
                     ))}
                 </select>

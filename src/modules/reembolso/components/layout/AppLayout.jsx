@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { preloadReembolsoData } from "../../services/dataPreload.js";
+import { nomeCompleto } from "../../lib/nomes.js";
 // Reembolsos são solicitações do Financeiro: a sidebar (com o grupo "Reembolsos")
 // e o shell vêm de lá — daí o .finRoot, que carrega os tokens --f-* que ela usa.
 // As telas continuam sob .reembolso-root, mantendo os estilos próprios.
@@ -25,7 +26,7 @@ export default function AppLayout() {
     if (profile) preloadReembolsoData();
   }, [profile]);
 
-  const userName = profile?.display_name || profile?.full_name || profile?.email || "";
+  const userName = nomeCompleto(profile) || profile?.email || "";
 
   return (
     <div className="finRoot">
