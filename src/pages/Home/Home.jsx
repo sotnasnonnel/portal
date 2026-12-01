@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone } from 'lucide-react';
+import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MountainSnow, MessageCircleHeart } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
 import { novidadesDoFeed } from '../../services/feed';
@@ -8,6 +8,9 @@ import { veFeed } from '../../config/feed';
 import Insignia from '../../components/Pontos/Insignia';
 import { NOME_TITULO } from '../../config/pontos';
 import { isSuperAdmin } from '../../config/superAdmin';
+import { moderaMontanha, ROTA_MONTANHA } from '../../config/montanha';
+import { podeAcessarMensagens, ROTA_MENSAGENS } from '../../config/mensagens';
+import { contarMensagensNaoLidas } from '../../services/mensagens';
 import { areasAdministrativoDe } from '../../config/administrativo';
 import { podeAcessarSetorAdm } from '../../config/setorAdm';
 import { podeAcessarTi, podeEditarTi } from '../../config/ti';
@@ -63,6 +66,14 @@ export default function Home() {
   useEffect(() => {
     let vivo = true;
     if (veFeed(user)) novidadesDoFeed().then((n) => { if (vivo) setNovosNoFeed(n); });
+    return () => { vivo = false; };
+  }, [user]);
+  // Mensagens de reconhecimento que chegaram e ainda não foram lidas: vão na
+  // descrição do card (os cards da Home não têm contador próprio).
+  const [mensagensNovas, setMensagensNovas] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    if (podeAcessarMensagens(user)) contarMensagensNaoLidas().then((n) => { if (vivo) setMensagensNovas(n); });
     return () => { vivo = false; };
   }, [user]);
   const [solucoesAbertas, setSolucoesAbertas] = useState(false);
@@ -254,6 +265,26 @@ export default function Home() {
       desc: 'Cartões virtuais, limites e reembolsos',
       // Sem acesso: card aparece esmaecido/com cadeado. Liberação em "Gerenciar acessos".
       locked: areasFin.length === 0,
+    },
+    // Montanha de Palavras (config/montanha.js): o card leva ao telão, que é
+    // só de quem modera. Os demais chegam à tela de enviar pelo QR, sem card.
+    moderaMontanha(user) && {
+      to: ROTA_MONTANHA,
+      icon: MountainSnow,
+      tone: 'terracotta',
+      title: 'Montanha de Palavras',
+      desc: 'Telão ao vivo: cada um manda a sua palavra pelo QR',
+    },
+    // Mensagens de reconhecimento (config/mensagens.js). Em piloto: o card só
+    // aparece para quem está em LIBERADOS.
+    podeAcessarMensagens(user) && {
+      to: ROTA_MENSAGENS,
+      icon: MessageCircleHeart,
+      tone: 'terracotta',
+      title: 'Mensagens',
+      desc: mensagensNovas > 0
+        ? `${mensagensNovas} mensage${mensagensNovas === 1 ? 'm nova' : 'ns novas'} para você`
+        : 'Reconheça um colega e veja o que deixaram para você',
     },
     isSuperAdmin(user) && {
       to: '/portal-admin',

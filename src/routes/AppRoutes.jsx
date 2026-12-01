@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, useEffect } from 'react';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazyPagina } from '../utils/lazyPagina';
 import { useAuth } from '../contexts/AuthContext';
 import Layout from '../components/Layout/Layout';
@@ -43,6 +43,8 @@ import {
 import {
   ROTA_ADICIONAL, podeRegistrarAdicional, veAprovacoesAdicional,
 } from '../config/adicionalAusencia';
+import { moderaMontanha, ROTA_MONTANHA, ROTA_ENVIAR_PALAVRA } from '../config/montanha';
+import { podeAcessarMensagens, ROTA_MENSAGENS } from '../config/mensagens';
 
 const Login = lazyPagina(() => import('../pages/Login/Login'));
 const Privacidade = lazyPagina(() => import('../pages/Privacidade/Privacidade'));
@@ -51,6 +53,9 @@ const PortalAdmin = lazyPagina(() => import('../pages/PortalAdmin/PortalAdmin'))
 const FaleConoscoCaixa = lazyPagina(() => import('../pages/FaleConosco/FaleConoscoCaixa'));
 const CentralAprovacoes = lazyPagina(() => import('../modules/aprovacoes/app/page'));
 const PainelHumor = lazyPagina(() => import('../pages/Humor/PainelHumor'));
+const MontanhaTelao = lazyPagina(() => import('../pages/Montanha/MontanhaTelao'));
+const EnviarPalavra = lazyPagina(() => import('../pages/Montanha/EnviarPalavra'));
+const Mensagens = lazyPagina(() => import('../pages/Mensagens/Mensagens'));
 const Pontos = lazyPagina(() => import('../pages/Pontos/Pontos'));
 const Feed = lazyPagina(() => import('../pages/Feed/Feed'));
 const Avisos = lazyPagina(() => import('../pages/Avisos/Avisos'));
@@ -216,11 +221,41 @@ function LazyPage({ children }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
 
+// Link direto para uma tela (o QR da Montanha de Palavras, um link colado no
+// Teams) de quem ainda não entrou: guarda o destino antes de mandar para o
+// login. O login da Microsoft volta para a raiz do portal, sem o #/rota, e
+// VoltarAposLogin leva a pessoa para onde ela ia.
+const CHAVE_VOLTAR = 'portal:voltar-apos-login';
+function guardarDestino(location) {
+  const destino = location.pathname + location.search;
+  if (!destino || destino === '/' || destino === '/home') return;
+  try { sessionStorage.setItem(CHAVE_VOLTAR, destino); } catch { /* sem storage */ }
+}
+
+function VoltarAposLogin() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!user) return;
+    let destino = null;
+    try {
+      destino = sessionStorage.getItem(CHAVE_VOLTAR);
+      sessionStorage.removeItem(CHAVE_VOLTAR);
+    } catch { /* sem storage */ }
+    if (destino && destino.startsWith('/')) navigate(destino, { replace: true });
+  }, [user, navigate]);
+  return null;
+}
+
 function ProtectedRoute({ children, allowedRoles }) {
   const { user, blocked, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <RouteFallback />;
   if (blocked) return <Navigate to="/login" replace />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) {
+    guardarDestino(location);
+    return <Navigate to="/login" replace />;
+  }
   if (allowedRoles && !allowedRoles.includes(user.perfil)) {
     return <Navigate to="/home" replace />;
   }
@@ -272,6 +307,22 @@ function ValoresRoute({ children }) {
 
 // Programas em construção: mesma trava do Atendimento. Gate de UI — as
 // tabelas do módulo seguem protegidas pela própria RLS.
+// Montanha de Palavras: a tela grande é só de quem modera; os demais (que
+// chegam por um link antigo) vão para a de enviar.
+function MontanhaRoute({ children }) {
+  const { user } = useAuth();
+  if (!moderaMontanha(user)) return <Navigate to={ROTA_ENVIAR_PALAVRA} replace />;
+  return children;
+}
+
+// Mensagens de reconhecimento: em piloto, só quem está em LIBERADOS
+// (config/mensagens.js). Trava de interface; a RLS segura as mensagens.
+function MensagensRoute({ children }) {
+  const { user } = useAuth();
+  if (!podeAcessarMensagens(user)) return <Navigate to="/home" replace />;
+  return children;
+}
+
 function ProgramasEmBreveRoute({ children }) {
   const { user } = useAuth();
   if (!podeAcessarProgramas(user)) return <Navigate to="/home" replace />;
@@ -464,6 +515,7 @@ export default function AppRoutes() {
       <VerComo />
       {/* Cartão "versão nova, atualize a página": aparece sozinho após uma publicação. */}
       <AvisoVersaoNova />
+      <VoltarAposLogin />
       <TourProvider>
         <Routes>
           <Route
@@ -506,6 +558,23 @@ export default function AppRoutes() {
                 </LazyPage>
               </ProtectedRoute>
             }
+          />
+
+          {/* Montanha de Palavras: telão (só quem modera) e tela de enviar
+              (todo logado; é para onde o QR do telão leva). */}
+          <Route
+            path={ROTA_MONTANHA}
+            element={<ProtectedRoute><MontanhaRoute><LazyPage><MontanhaTelao /></LazyPage></MontanhaRoute></ProtectedRoute>}
+          />
+          <Route
+            path={ROTA_ENVIAR_PALAVRA}
+            element={<ProtectedRoute><LazyPage><EnviarPalavra /></LazyPage></ProtectedRoute>}
+          />
+
+          {/* Mensagens de reconhecimento entre colegas ("o resultado é você"). */}
+          <Route
+            path={ROTA_MENSAGENS}
+            element={<ProtectedRoute><MensagensRoute><LazyPage><Mensagens /></LazyPage></MensagensRoute></ProtectedRoute>}
           />
 
           {/* Humor da equipe/empresa: só números agregados. A tela devolve para a

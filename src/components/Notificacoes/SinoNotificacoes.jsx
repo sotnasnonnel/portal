@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AtSign, Bell, Check, CheckCheck, Clock, ThumbsUp, X, AlertTriangle } from 'lucide-react';
+import { AtSign, Bell, Check, CheckCheck, Clock, ThumbsUp, X, AlertTriangle, Heart, MessageCircleHeart } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   listarNotificacoes, marcarLida, marcarTodasLidas, ouvirNotificacoes, NOTIF_EVENT,
@@ -22,6 +22,9 @@ const VISUAL = {
   reprovada: { Icon: AlertTriangle, tom: 'nao' },
   // Alguém marcou a pessoa no feed (o único aviso do feed que vai para o sino).
   mencao: { Icon: AtSign, tom: 'vez' },
+  // Mensagens de reconhecimento: chegou uma, ou agradeceram a sua.
+  mensagem: { Icon: MessageCircleHeart, tom: 'vez' },
+  agradeceu: { Icon: Heart, tom: 'ok' },
 };
 
 const MODULO_LABEL = {
@@ -34,6 +37,7 @@ const MODULO_LABEL = {
   estoque: 'Estoque',
   mobilizacao: 'Mobilização',
   feed: 'Feed',
+  mensagens: 'Mensagens',
 };
 
 // "agora", "há 5 min", "ontem" — data cheia só quando passa de uma semana.
