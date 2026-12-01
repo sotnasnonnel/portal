@@ -5,7 +5,7 @@ import { useAuth } from '../../../../contexts/AuthContext';
 import { ehAdminProgramas } from '../../../../config/programas';
 import { listarIdeias } from '../../lib/ideias';
 import {
-  PRAZO_RELATORIO, calcularFinanceiro, calcularTempo, listarFichas, montarRanking,
+  MAX_CRITERIOS, MAX_REQUISITOS, NOTA_MAXIMA, PONTOS_POSICAO, PONTOS_REQUISITO, PRAZO_RELATORIO, REQUISITOS, calcularFinanceiro, fmtPontos, calcularTempo, listarFichas, montarRanking,
   notaFacilidade, situacaoFicha, validarFicha,
 } from '../../lib/roi';
 import ValidarFichaModal from '../components/ValidarFichaModal';
@@ -33,7 +33,7 @@ function Criterio({ valor, pos, pontos }) {
   return (
     <>
       <span className="pg-roi-valor">{valor}</span>
-      <span className="pg-motivo">{ordinal(pos)} · {pontos} pt{pontos === 1 ? '' : 's'}</span>
+      <span className="pg-motivo">{ordinal(pos)} · {fmtPontos(pontos)} pt{pontos === 1 ? '' : 's'}</span>
     </>
   );
 }
@@ -128,11 +128,13 @@ export default function Ranking() {
           <div className="pg-card">
             <h2 className="pg-card-tit">Classificação</h2>
             <p className="pg-campo-dica">
-              Em cada critério, 1º lugar leva 3 pontos, 2º leva 2 e 3º leva 1 — máximo de 9. Somam-se até 4
-              pontos dos requisitos avaliados pela equipe de Inovação (1 por requisito atendido): continuidade
-              garantida, aplicado em mais de uma obra, não tem iniciativas semelhantes já
-              implementadas e resolve o problema da obra. Máximo de 13. Os três primeiros no total são os
-              vencedores. Empate no total: prevalece quem mais engajou no Campo de Ideias.
+              Nota de 0 a {NOTA_MAXIMA}. Em cada critério, 1º lugar leva {fmtPontos(PONTOS_POSICAO[1])} ponto,
+              2º leva {fmtPontos(PONTOS_POSICAO[2])} e 3º leva {fmtPontos(PONTOS_POSICAO[3])} — máximo de{' '}
+              {fmtPontos(MAX_CRITERIOS)}. Somam-se até {fmtPontos(MAX_REQUISITOS)} pontos dos requisitos
+              avaliados pela equipe de Inovação ({fmtPontos(PONTOS_REQUISITO)} por requisito atendido):
+              continuidade garantida, aplicado em mais de uma obra, não tem iniciativas semelhantes já
+              implementadas e resolve o problema da obra. Os três
+              primeiros no total são os vencedores. Empate no total: prevalece quem mais engajou no Campo de Ideias.
             </p>
 
             {ranking.length === 0 ? (
@@ -184,14 +186,14 @@ export default function Ranking() {
                           <Criterio valor={`${i.facilidade}/8`} pos={i.pos.facilidade} pontos={i.pontos.facilidade} />
                         </td>
                         <td className="num">
-                          <span className="pg-roi-valor">{i.requisitos.nota}/4</span>
+                          <span className="pg-roi-valor">{i.requisitos.atendidos}/{REQUISITOS.length}</span>
                           <span className="pg-motivo">
                             {i.requisitos.avaliados
-                              ? `${i.requisitos.nota} pt${i.requisitos.nota === 1 ? '' : 's'}`
+                              ? `${fmtPontos(i.requisitos.nota)} pt${i.requisitos.nota === 1 ? '' : 's'}`
                               : 'Falta avaliar'}
                           </span>
                         </td>
-                        <td className="num"><strong className="pg-roi-total">{i.total}</strong></td>
+                        <td className="num"><strong className="pg-roi-total">{fmtPontos(i.total)}</strong></td>
                         {acaoValidar(i.ficha, i.registro)}
                       </tr>
                     ))}

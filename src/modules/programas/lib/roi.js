@@ -62,8 +62,8 @@ export const FACILIDADE = [
 ];
 
 /**
- * Os 4 requisitos que a equipe de Inovação marca no parecer: ✓ atende (+1
- * ponto no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
+ * Os 4 requisitos que a equipe de Inovação marca no parecer: ✓ atende (+2,5
+ * pontos no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
  */
 export const REQUISITOS = [
   { campo: 'req_continuidade', label: 'Tem continuidade garantida' },
@@ -72,11 +72,41 @@ export const REQUISITOS = [
   { campo: 'req_resolve_obra', label: 'Resolve o problema da obra' },
 ];
 
+/**
+ * Pesos. A conta corre em pontos BRUTOS inteiros — posição 3/2/1 em cada um
+ * dos 3 critérios (máx. 9) e 4 por requisito atendido (máx. 16), total 25 — e
+ * a nota final é o bruto convertido para 0 a 10. Assim cada requisito (1,6)
+ * vale mais que o 1º lugar de um critério (1,2), e o bloco de requisitos (6,4)
+ * mais que os três critérios juntos (3,6). Ordenação e empate usam o bruto:
+ * comparar decimais arredondados criaria empate (ou desempate) falso.
+ */
+export const NOTA_MAXIMA = 10;
+const POSICAO_BRUTO = { 1: 3, 2: 2, 3: 1 };
+const REQUISITO_BRUTO = 4;
+const MAX_BRUTO = 3 * POSICAO_BRUTO[1] + REQUISITOS.length * REQUISITO_BRUTO;
+
+/** Bruto -> nota de 0 a 10, com uma casa. */
+export const paraNota = (bruto) => Math.round((bruto * NOTA_MAXIMA * 10) / MAX_BRUTO) / 10;
+
+/** Pesos já na escala de 0 a 10, para a tela. */
+export const PONTOS_POSICAO = Object.fromEntries(
+  Object.entries(POSICAO_BRUTO).map(([pos, b]) => [pos, paraNota(b)])
+);
+export const PONTOS_REQUISITO = paraNota(REQUISITO_BRUTO);
+export const MAX_REQUISITOS = paraNota(REQUISITOS.length * REQUISITO_BRUTO);
+export const MAX_CRITERIOS = paraNota(3 * POSICAO_BRUTO[1]);
+
+const fmtNum = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+export const fmtPontos = (n) => fmtNum.format(n);
+
 export function notaRequisitos(f) {
   const marcados = REQUISITOS.map((r) => f[r.campo]);
+  const atendidos = marcados.filter((v) => v === true).length;
   return {
     avaliados: marcados.every((v) => v === true || v === false),
-    nota: marcados.filter((v) => v === true).length,
+    atendidos,
+    bruto: atendidos * REQUISITO_BRUTO,
+    nota: paraNota(atendidos * REQUISITO_BRUTO),
   };
 }
 
@@ -85,9 +115,6 @@ export const VALIDACAO_LABEL = {
   validada: 'Validada',
   recusada: 'Recusada',
 };
-
-/** Pontos por posição em cada critério: 1º 3, 2º 2, 3º 1. */
-const PONTOS_POSICAO = { 1: 3, 2: 2, 3: 1 };
 
 // ------------------------------------------------------------------ contas
 
@@ -211,9 +238,10 @@ function posicoes(itens, valor) {
 
 /**
  * Monta o ranking: só ficha VALIDADA, completa e elegível. Em cada critério
- * (redução de custo, redução de tempo, facilidade) o 1º leva 3 pontos, o 2º 2 e
- * o 3º 1 (máximo 9). Somam-se os requisitos da equipe de Inovação, 1 ponto
- * por requisito atendido (máximo 4). Total máximo: 13.
+ * (redução de custo, redução de tempo, facilidade) o 1º, o 2º e o 3º levam
+ * pontos (PONTOS_POSICAO); somam-se os requisitos da equipe de Inovação
+ * (PONTOS_REQUISITO por requisito atendido). Nota final de 0 a 10 — ver os
+ * pesos acima.
  *
  * Empate no total: prevalece quem mais engajou — aqui medido pelos registros
  * do autor no Campo de Ideias, o único dado de engajamento que o sistema tem
@@ -257,25 +285,28 @@ export function montarRanking(registros, fichas) {
       tempo: criterios.tempo.get(i.id) ?? null,
       facilidade: criterios.facilidade.get(i.id) ?? null,
     };
-    const pontos = {
-      custo: PONTOS_POSICAO[pos.custo] || 0,
-      tempo: PONTOS_POSICAO[pos.tempo] || 0,
-      facilidade: PONTOS_POSICAO[pos.facilidade] || 0,
+    const brutos = {
+      custo: POSICAO_BRUTO[pos.custo] || 0,
+      tempo: POSICAO_BRUTO[pos.tempo] || 0,
+      facilidade: POSICAO_BRUTO[pos.facilidade] || 0,
     };
+    const bruto = brutos.custo + brutos.tempo + brutos.facilidade + i.requisitos.bruto;
     return {
-      ...i, pos, pontos,
-      total: pontos.custo + pontos.tempo + pontos.facilidade + i.requisitos.nota,
+      ...i, pos,
+      pontos: Object.fromEntries(Object.entries(brutos).map(([k, b]) => [k, paraNota(b)])),
+      bruto,
+      total: paraNota(bruto),
     };
   });
 
-  pontuados.sort((a, b) => b.total - a.total
+  pontuados.sort((a, b) => b.bruto - a.bruto
     || b.engajamento - a.engajamento
     || (a.registro.titulo || '').localeCompare(b.registro.titulo || '', 'pt-BR'));
 
-  const igual = (a, b) => a.total === b.total && a.engajamento === b.engajamento;
+  const igual = (a, b) => a.bruto === b.bruto && a.engajamento === b.engajamento;
   return pontuados.reduce((lista, item, idx) => {
     const anterior = lista[idx - 1];
-    const outros = pontuados.filter((o) => o !== item && o.total === item.total);
+    const outros = pontuados.filter((o) => o !== item && o.bruto === item.bruto);
     lista.push({
       ...item,
       posicao: anterior && igual(anterior, item) ? anterior.posicao : idx + 1,
