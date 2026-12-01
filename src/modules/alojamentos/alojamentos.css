@@ -122,6 +122,9 @@
   font-size: var(--font-size-xs); color: var(--a-muted);
 }
 .aloj-inline.cresce { flex: 1; min-width: 200px; }
+/* Nome de alojamento é comprido e sem espaço: o filtro não passa da tela. */
+.aloj-inline { max-width: 100%; min-width: 0; }
+.aloj-inline select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .aloj-inline input, .aloj-inline select { border: 0; outline: 0; background: none; font: inherit; color: var(--a-ink); min-width: 0; width: 100%; font-size: var(--font-size-sm); }
 .aloj-inline select { width: auto; }
 .aloj-inline:focus-within { border-color: var(--mod-accent); }
@@ -240,6 +243,8 @@
 .aloj-acard:hover { border-color: var(--mod-accent); }
 .aloj-acard.off { opacity: 0.75; }
 .aloj-acard-top { display: flex; gap: 10px; }
+.aloj-acard-top > div { min-width: 0; }
+.aloj-acard h3 { overflow-wrap: anywhere; }
 .aloj-acard h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--font-size-lg); }
 .aloj-acard-cid { color: var(--a-muted); font-size: var(--font-size-xs); margin: 2px 0 4px; }
 .aloj-acard-end { color: var(--a-ink2); font-size: var(--font-size-sm); }

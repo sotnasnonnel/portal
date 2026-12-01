@@ -459,7 +459,9 @@ button.mob-ind-tile:focus-visible { outline: 2px solid var(--m-primary); outline
   background: var(--m-gray-100); color: var(--m-gray-600);
   font-size: var(--font-size-2xs); font-weight: var(--fw-bold);
 }
-.mob-matriz-scroll { overflow-x: auto; overflow-y: visible; }
+/* `contain: paint`: os rótulos girados das colunas (writing-mode + rotate)
+   vazavam do contêiner e alargavam a página inteira no celular. */
+.mob-matriz-scroll { overflow-x: auto; overflow-y: visible; contain: paint; }
 
 .mob-matriz { border-collapse: separate; border-spacing: 0; font-size: var(--table-fs); }
 .mob-matriz th, .mob-matriz td { padding: 0; }
@@ -803,7 +805,7 @@ button.mob-conta:focus-visible { outline: 2px solid var(--m-primary); outline-of
   height: var(--ctl-h-sm); padding: 0 10px; border: 1px solid var(--m-border); border-radius: 8px;
   background: #fff; font: inherit; font-size: var(--font-size-sm); color: inherit;
 }
-.mob-resumo-grupos { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 10px; }
+.mob-resumo-grupos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 10px; }
 .mob-resumo-grupo h3, .mob-resumo-sub { margin: 0 0 6px; font-size: var(--font-size-md); }
 .mob-resumo-sub { margin-top: 20px; }
 .mob-resumo-num { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 8px; font-size: var(--font-size-sm); }

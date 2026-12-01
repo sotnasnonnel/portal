@@ -93,7 +93,7 @@ export default function AdminRequestsPage() {
   if (!isAdmin) return null;
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <div className="pageHeader">
         <h1 className="pageTitle">Definir prazos das solicitações</h1>
         <div className="pageSubtitle">Sem prazo: <b>{pending.length}</b> • Com prazo: <b>{withDeadline.length}</b></div>

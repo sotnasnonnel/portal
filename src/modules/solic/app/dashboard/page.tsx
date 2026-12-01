@@ -100,7 +100,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <div className="pageHeader">
         <h1 className="pageTitle">Dashboard Geral</h1>
         <div className="pageSubtitle">

@@ -21,7 +21,8 @@
 .ti-ativos-res b { color: var(--f-ink); font-variant-numeric: tabular-nums; }
 .ti-ativos-res > span:first-child { flex: 1; min-width: 0; }
 .ti-ativos-limpar { height: var(--ctl-h-sm); font-size: var(--font-size-sm); }
-.ti-ativos-ordem-m { display: none; align-items: center; gap: 6px; font-size: var(--font-size-xs); font-weight: var(--fw-semibold); }
+.ti-ativos-ordem-m { display: none; align-items: center; gap: 6px; max-width: 100%; min-width: 0; font-size: var(--font-size-xs); font-weight: var(--fw-semibold); }
+.ti-ativos-ordem-m select { min-width: 0; }
 
 /* Cabeçalho ordenável: o botão herda o desenho do th (caixa alta, 11px). */
 .ti-ativos-sort {

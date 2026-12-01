@@ -420,7 +420,7 @@
    resto. Os dois que moram aqui (fora do funil e premiação) são curtos e
    ficavam com meia tela de branco ao lado quando empilhados. ---- */
 .pg-graficos {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 0 14px;
   /* `stretch` (o padrão) no lugar do `start` que estava aqui: com `start` cada
      card tinha a altura do próprio conteúdo e os dois terminavam em alturas

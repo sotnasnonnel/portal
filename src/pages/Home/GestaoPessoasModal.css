@@ -4,19 +4,22 @@
    (a não ser quando só existe um) e sem sobra à direita na última. */
 .gpmodal { max-width: 880px; }
 
-.gpmodal .progmodal-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+/* Só em tela larga: no celular os `span 3` (mais específicos que a regra do
+   celular) criavam colunas a mais e o popup rolava para o lado. */
+@media (min-width: 641px) {
+  .gpmodal .progmodal-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .gpmodal .progmodal-card { grid-column: span 2; }
+  .gpmodal .progmodal-grid[data-n="2"] .progmodal-card,
+  .gpmodal .progmodal-grid[data-n="4"] .progmodal-card,
+  .gpmodal .progmodal-grid[data-n="5"] .progmodal-card:nth-child(n + 4),
+  .gpmodal .progmodal-grid[data-n="7"] .progmodal-card:nth-child(n + 4) { grid-column: span 3; }
+  .gpmodal .progmodal-grid[data-n="8"] .progmodal-card:nth-child(n + 7) { grid-column: span 3; }
+  .gpmodal .progmodal-grid[data-n="1"] .progmodal-card { grid-column: 2 / span 4; }
 }
 
-.gpmodal .progmodal-card { grid-column: span 2; }
-.gpmodal .progmodal-grid[data-n="2"] .progmodal-card,
-.gpmodal .progmodal-grid[data-n="4"] .progmodal-card,
-.gpmodal .progmodal-grid[data-n="5"] .progmodal-card:nth-child(n + 4),
-.gpmodal .progmodal-grid[data-n="7"] .progmodal-card:nth-child(n + 4) { grid-column: span 3; }
-.gpmodal .progmodal-grid[data-n="8"] .progmodal-card:nth-child(n + 7) { grid-column: span 3; }
-.gpmodal .progmodal-grid[data-n="1"] .progmodal-card { grid-column: 2 / span 4; }
-
 @media (max-width: 640px) {
-  .gpmodal .progmodal-grid { grid-template-columns: 1fr; }
-  .gpmodal .progmodal-grid .progmodal-card { grid-column: auto; }
+  .gpmodal .progmodal-grid { grid-template-columns: minmax(0, 1fr); }
 }

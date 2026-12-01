@@ -55,7 +55,7 @@ export default function AdminCadastrosPage() {
 
 function Inner() {
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <div className="pageHeader">
         <h1 className="pageTitle">Empresas</h1>
         <div className="pageSubtitle">Empresas e contratos cadastrados no sistema.</div>
@@ -174,7 +174,7 @@ function EmpresaTab() {
   const smallBtn = { height: 34, padding: "0 12px", fontSize: 'var(--font-size-sm)', minWidth: 0 } as const;
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       {/* lista + botão de cadastrar (abre modal) */}
       <div className="card" style={{ boxShadow: "none", border: "1px solid var(--border)" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>

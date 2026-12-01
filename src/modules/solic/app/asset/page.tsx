@@ -84,7 +84,7 @@ function Inner() {
   }
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <div className="pageHeader">
         <h1 className="pageTitle">Dashboard</h1>
         <div className="pageSubtitle">

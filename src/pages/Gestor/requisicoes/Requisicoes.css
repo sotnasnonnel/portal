@@ -75,10 +75,15 @@
 .req-tabs {
   display: flex;
   gap: var(--space-sm);
+  /* No celular as abas não cabem: rolam de lado, sem esticar a página. */
+  overflow-x: auto;
+  scrollbar-width: none;
   margin: var(--space-md) 0 var(--space-lg);
 }
 
 .req-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -87,7 +87,7 @@ function Inner() {
   if (loading) return <div className="card"><div className="loadingRow"><span className="spinner" /> Carregando...</div></div>;
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
       <div className="pageHeader">
         <h1 className="pageTitle">Prazos (Admin)</h1>
         <div className="pageSubtitle">Defina o prazo de entrega de cada solicitação.</div>
