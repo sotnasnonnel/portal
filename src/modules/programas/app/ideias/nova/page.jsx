@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../../../contexts/AuthContext';
 import {
-  CATEGORIAS, SETORES, SITUACOES, getForma,
+  CAMPO_IDEIAS_ENCERRADO, CAMPO_IDEIAS_ENCERRADO_EM, CATEGORIAS, SETORES, SITUACOES, getForma,
 } from '../../../../../config/programas';
 import { criarIdeia } from '../../../lib/ideias';
 import RegrasInovacao from '../RegrasInovacao';
@@ -88,6 +88,20 @@ export default function NovaIdeia() {
       <div className="pg-page">
         <div className="pg-vazio">
           Formulário não encontrado. <Link className="pg-link" to="/programas/ideias">Voltar ao Campo de Ideias</Link>.
+        </div>
+      </div>
+    );
+  }
+
+  // Programa encerrado: quem chega pela URL (favorito, link antigo) vê o aviso,
+  // não um formulário que o banco ia recusar no envio.
+  if (CAMPO_IDEIAS_ENCERRADO) {
+    return (
+      <div className="pg-page">
+        <div className="pg-vazio">
+          O cadastro do Programa de Inovação 2026 foi encerrado em {CAMPO_IDEIAS_ENCERRADO_EM}: não é
+          mais possível registrar ideias nem iniciativas.{' '}
+          <Link className="pg-link" to="/programas/ideias">Voltar ao Campo de Ideias</Link>.
         </div>
       </div>
     );

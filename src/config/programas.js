@@ -46,6 +46,19 @@ export const ehAdminProgramas = (modules) => modules?.programas === 'admin';
 
 // ============================ Campo de Ideias ============================
 
+/**
+ * Programa de Inovação 2026 ENCERRADO: o cadastro ia até 30/11/2026 e fechou
+ * em 01/12/2026. Com a trava ligada, ninguém registra ideia nem iniciativa, e
+ * ideia não vira mais iniciativa (é outra porta para entrar na disputa). O que
+ * já foi registrado continua visível, editável pelo autor e com ficha de ROI.
+ *
+ * Esta flag só esconde os botões. Quem barra de verdade é o banco
+ * (supabase/supabase_migration_programas_ideias_encerrado.sql): reabrir exige
+ * desligar os dois.
+ */
+export const CAMPO_IDEIAS_ENCERRADO = true;
+export const CAMPO_IDEIAS_ENCERRADO_EM = '30/11/2026';
+
 export const FORMAS = [
   {
     slug: 'ideia',
@@ -298,9 +311,11 @@ export const PROGRAMAS = [
     slug: 'ideias',
     label: 'Campo de Ideias',
     icon: Lightbulb,
-    desc: 'Registre uma ideia nova ou cadastre o que você já está construindo.',
+    desc: CAMPO_IDEIAS_ENCERRADO
+      ? `Cadastro encerrado em ${CAMPO_IDEIAS_ENCERRADO_EM}. Acompanhe o que você registrou.`
+      : 'Registre uma ideia nova ou cadastre o que você já está construindo.',
     href: '/programas/ideias',
-    cta: 'Registrar',
+    cta: CAMPO_IDEIAS_ENCERRADO ? 'Ver meus registros' : 'Registrar',
   },
   {
     // Não é programa de participação como os outros dois: é consulta ao que a

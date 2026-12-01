@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Award, FileText, X } from 'lucide-react';
 import { REGRAS_INOVACAO } from '../../../../config/programasTermos';
+import { CAMPO_IDEIAS_ENCERRADO, CAMPO_IDEIAS_ENCERRADO_EM } from '../../../../config/programas';
 
 /**
  * Regras do Programa de Inovação 2026, dentro do Campo de Ideias.
@@ -21,11 +22,19 @@ export default function RegrasInovacao({ variante = 'caixa' }) {
     <>
       {variante === 'caixa' ? (
         <div className="pg-termos-box">
-          <p>
-            <strong>Programa de Inovação 2026:</strong> a solução registrada aqui concorre à
-            premiação. Valem as iniciativas — ideia registrada não é contabilizada — e o
-            cadastro tem que ser feito até <strong>30/11/2026</strong>, com medição de retorno.
-          </p>
+          {CAMPO_IDEIAS_ENCERRADO ? (
+            <p>
+              <strong>Programa de Inovação 2026:</strong> concorrem à premiação as iniciativas
+              cadastradas até <strong>{CAMPO_IDEIAS_ENCERRADO_EM}</strong>, com medição de retorno.
+              Ideia registrada não é contabilizada.
+            </p>
+          ) : (
+            <p>
+              <strong>Programa de Inovação 2026:</strong> a solução registrada aqui concorre à
+              premiação. Valem as iniciativas — ideia registrada não é contabilizada — e o
+              cadastro tem que ser feito até <strong>30/11/2026</strong>, com medição de retorno.
+            </p>
+          )}
           <button type="button" className="pg-btn pg-btn-primary" onClick={() => setAberto(true)}>
             <FileText size={16} /> Ler as regras do programa
           </button>

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle, Calculator, CheckCircle2, Lightbulb, Loader2, Wrench,
+  AlertCircle, Calculator, CheckCircle2, Lightbulb, Loader2, Lock, Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import {
-  CATEGORIA_LABEL, SITUACOES, ehAdminProgramas,
+  CAMPO_IDEIAS_ENCERRADO, CAMPO_IDEIAS_ENCERRADO_EM, CATEGORIA_LABEL, SITUACOES, ehAdminProgramas,
 } from '../../../../config/programas';
 import {
   listarIdeias, atualizarSituacao, atualizarIdeia, excluirIdeia, converterEmIniciativa,
@@ -126,25 +126,40 @@ export default function CampoDeIdeias() {
     <div className="pg-page pg-page-wide">
       <h1 className="pg-title"><Lightbulb size={24} /> Campo de Ideias</h1>
       <p className="pg-sub">
-        Registre uma ideia nova ou cadastre o que você já está construindo. Tudo o que a
-        empresa registrou fica no Painel da Inovação, aberto a todos.
+        {CAMPO_IDEIAS_ENCERRADO
+          ? 'O que você registrou no Programa de Inovação 2026.'
+          : 'Registre uma ideia nova ou cadastre o que você já está construindo.'}{' '}
+        Tudo o que a empresa registrou fica no Painel da Inovação, aberto a todos.
       </p>
 
       {/* Dois botões, e não um com escolha depois: ideia e iniciativa são
           formulários diferentes, e a diferença entre elas está escrita logo
           abaixo — quem chega decide sem precisar de uma tela intermediária. */}
-      <div className="pg-acoes" style={{ marginTop: 0, marginBottom: 8 }}>
-        <Link to="/programas/ideias/nova/ideia" className="pg-btn pg-btn-primary">
-          <Lightbulb size={16} /> Registrar ideia
-        </Link>
-        <Link to="/programas/ideias/nova/iniciativa" className="pg-btn pg-btn-primary">
-          <Wrench size={16} /> Registrar iniciativa
-        </Link>
-      </div>
-      <p className="pg-campo-dica" style={{ marginBottom: 16 }}>
-        <strong>Ideia</strong> é o que ainda não existe e você acha que a PHD deveria ter.{' '}
-        <strong>Iniciativa</strong> é o que você já está construindo, para uso próprio ou em projeto.
-      </p>
+      {CAMPO_IDEIAS_ENCERRADO ? (
+        <div className="pg-aviso tom-info" style={{ marginBottom: 16 }} role="status">
+          <Lock size={16} />
+          <span>
+            <strong>Cadastro encerrado.</strong> O Programa de Inovação 2026 recebeu inscrições até{' '}
+            {CAMPO_IDEIAS_ENCERRADO_EM}: não é mais possível registrar ideias ou iniciativas, nem
+            transformar uma ideia em iniciativa. O que você já registrou continua aqui.
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="pg-acoes" style={{ marginTop: 0, marginBottom: 8 }}>
+            <Link to="/programas/ideias/nova/ideia" className="pg-btn pg-btn-primary">
+              <Lightbulb size={16} /> Registrar ideia
+            </Link>
+            <Link to="/programas/ideias/nova/iniciativa" className="pg-btn pg-btn-primary">
+              <Wrench size={16} /> Registrar iniciativa
+            </Link>
+          </div>
+          <p className="pg-campo-dica" style={{ marginBottom: 16 }}>
+            <strong>Ideia</strong> é o que ainda não existe e você acha que a PHD deveria ter.{' '}
+            <strong>Iniciativa</strong> é o que você já está construindo, para uso próprio ou em projeto.
+          </p>
+        </>
+      )}
 
       {/* As regras ficam aqui, e não só no formulário: a diferença entre ideia
           e iniciativa decide se a solução concorre ao prêmio, e essa escolha é
@@ -173,8 +188,9 @@ export default function CampoDeIdeias() {
         <div className="pg-vazio"><Loader2 size={20} className="pg-spin" /> Carregando…</div>
       ) : minhas.length === 0 ? (
         <div className="pg-vazio">
-          Você ainda não registrou nada. Use os botões acima — e veja o que o resto da
-          empresa está inventando no{' '}
+          {CAMPO_IDEIAS_ENCERRADO
+            ? 'Você não registrou nada no programa. Veja o que o resto da empresa inventou no '
+            : 'Você ainda não registrou nada. Use os botões acima — e veja o que o resto da empresa está inventando no '}
           <Link className="pg-link" to="/programas/dashboard">Painel da Inovação</Link>.
         </div>
       ) : (
@@ -238,12 +254,14 @@ export default function CampoDeIdeias() {
                         // ideia algo que já construiu — e é justamente quem
                         // procura a ficha nesta coluna.
                         <>
-                          <button
-                            type="button" className="pg-link"
-                            onClick={() => setConvertendo(l)}
-                          >
-                            Transformar em iniciativa
-                          </button>
+                          {!CAMPO_IDEIAS_ENCERRADO && (
+                            <button
+                              type="button" className="pg-link"
+                              onClick={() => setConvertendo(l)}
+                            >
+                              Transformar em iniciativa
+                            </button>
+                          )}
                           <span className="pg-motivo">Ideia não tem ficha nem concorre ao prêmio</span>
                         </>
                       )}
@@ -275,7 +293,7 @@ export default function CampoDeIdeias() {
         onExcluir={apagar}
         // Converter é do AUTOR, como editar: só quem registrou sabe se a ideia
         // saiu do papel. A policy programas_ideias_update confere o mesmo.
-        onConverter={Boolean(detalhe) && detalhe.autor_id === user?.id
+        onConverter={!CAMPO_IDEIAS_ENCERRADO && Boolean(detalhe) && detalhe.autor_id === user?.id
           ? (r) => { setDetalhe(null); setConvertendo(r); }
           : null}
       />
