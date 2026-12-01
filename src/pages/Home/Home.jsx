@@ -37,6 +37,8 @@ import { iniciais, nomeProprio } from '../../utils/pessoas';
 import { areasGestaoPessoas } from '../../components/Layout/nav';
 import NovidadesModal from '../../components/Novidades/NovidadesModal';
 import AvisoTermoTi from '../../components/AvisoTermoTi/AvisoTermoTi';
+import AvisoEvento from '../../components/AvisoEvento/AvisoEvento';
+import { abrirAvisoEvento, fecharAvisoEvento } from '../../config/avisoEvento';
 import { avisoTermoJaVisto, marcarAvisoTermoVisto, meusEquipamentosSemTermo } from '../../modules/ti/lib/avisoTermo';
 import SinoNotificacoes from '../../components/Notificacoes/SinoNotificacoes';
 import AtalhoAprovacoes from '../../modules/aprovacoes/AtalhoAprovacoes';
@@ -79,6 +81,10 @@ export default function Home() {
   // Estado inicial e não efeito: a Home só monta com o usuário já carregado
   // (ProtectedRoute), então o que abre sozinho se decide no primeiro render.
   const [novidades, setNovidades] = useState(() => (naoVistas.length ? { itens: naoVistas, historico: false } : null));
+
+  // Save the date do PHD Day: a cada entrada no portal, até 17/12. Vem antes
+  // das Novidades e do aviso da TI, que esperam ele fechar.
+  const [avisoEvento, setAvisoEvento] = useState(abrirAvisoEvento);
 
   // Termo de responsabilidade da TI: quem está com equipamento e ainda não
   // aceitou vê um aviso ao entrar (uma vez por sessão). Espera as Novidades
@@ -442,14 +448,15 @@ export default function Home() {
       {admAberto && <AdministrativoModal areas={areasAdm} onClose={() => setAdmAberto(false)} />}
       {setorAdmAberto && <SetorAdmModal onClose={() => setSetorAdmAberto(false)} />}
       {gpAberto && <GestaoPessoasModal onClose={() => setGpAberto(false)} />}
-      {!novidades && termoPendente.length > 0 && (
+      {!avisoEvento && !novidades && termoPendente.length > 0 && (
         <AvisoTermoTi
           ativos={termoPendente}
           onClose={fecharAvisoTermo}
           onAceitar={() => { fecharAvisoTermo(); navigate('/ti/termos'); }}
         />
       )}
-      {novidades && (
+      {avisoEvento && <AvisoEvento onClose={() => { fecharAvisoEvento(); setAvisoEvento(false); }} />}
+      {!avisoEvento && novidades && (
         <NovidadesModal
           novidades={novidades.itens}
           historico={novidades.historico}

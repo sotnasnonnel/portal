@@ -1,0 +1,30 @@
+/* Aviso de evento (AvisoEvento.jsx): a arte inteira, sem moldura de texto. */
+.aviso-evento-overlay {
+  position: fixed; inset: 0; z-index: 950; /* acima dos enfeites do tema (900) */
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+}
+.aviso-evento {
+  position: relative; width: 100%; max-width: 960px;
+  border-radius: 16px; overflow: hidden;
+  background: #0d1a33; /* fundo da arte, enquanto a imagem carrega */
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: aviso-evento-in 0.2s ease-out;
+}
+.aviso-evento img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 32px); object-fit: contain; }
+@keyframes aviso-evento-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .aviso-evento { animation: none; } }
+
+.aviso-evento-x {
+  position: absolute; top: 10px; right: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ctl-h); height: var(--ctl-h); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer;
+}
+.aviso-evento-x:hover { background: rgba(0, 0, 0, 0.7); }
+.aviso-evento-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .aviso-evento { border-radius: 12px; }
+  .aviso-evento-x { top: 6px; right: 6px; width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
+}
