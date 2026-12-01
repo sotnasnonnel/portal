@@ -369,13 +369,51 @@ html[data-pts-tema="natal"] {
    prévia): dentro dos módulos ficariam por cima do trabalho. */
 body:not(:has(.home-hero, .pl-page, .feed-page)) .pts-deco { display: none; }
 
-/* Natal: festão de pinheiro no alto, meias penduradas, faixa de bengala doce embaixo */
-.pts-deco-natal .festao { position: absolute; top: -12px; left: 0; right: 0; height: 40px; background-repeat: repeat-x; background-size: 160px 40px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .18)); }
-.pts-deco-natal .meia { position: absolute; top: 8px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .2)); }
+/* Natal: festão fino de pinheiro com pisca-pisca no alto, meias penduradas,
+   neve caindo e faixa de bengala doce embaixo */
+.pts-deco-natal .festao { position: absolute; top: -9px; left: 0; right: 0; height: 28px; background-repeat: repeat-x; background-size: 112px 28px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
+.pts-deco-natal .meia { position: absolute; top: 6px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .2)); }
 .pts-deco-natal .meia i { width: 2px; background: #7a5230; }
-.pts-deco-natal .meia img { width: 40px; height: 60px; margin-top: -1px; }
+.pts-deco-natal .meia img { width: 26px; height: 39px; margin-top: -1px; }
 .pts-deco-natal .bengala { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(-45deg, #c0392b 0 9px, #fff 9px 18px); box-shadow: 0 -1px 3px rgba(0, 0, 0, .15); }
-.pts-deco-natal .laco { position: absolute; top: 2px; left: 47%; width: 52px; height: 52px; transform: translateX(-50%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+.pts-deco-natal .laco { position: absolute; top: 1px; left: 47%; width: 34px; height: 34px; transform: translateX(-50%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+
+/* Pisca-pisca: vermelhas e amarelas alternadas, acendendo em turnos */
+.pts-deco-natal .pisca { position: absolute; top: 9px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; gap: 22px; }
+.pts-deco-natal .pisca i { flex: none; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; position: relative; --lamp: #e53935; --lamp-luz: rgba(255, 80, 60, .85); background: var(--lamp); box-shadow: 0 0 6px 2px var(--lamp-luz); animation: pts-pisca 1.2s ease-in-out infinite; }
+.pts-deco-natal .pisca i::before { content: ""; position: absolute; top: -3px; left: 1.5px; width: 4px; height: 3px; border-radius: 1px; background: #3c4a3a; }
+.pts-deco-natal .pisca i:nth-child(even) { --lamp: #ffd23f; --lamp-luz: rgba(255, 210, 63, .9); animation-delay: -.6s; }
+.pts-deco-natal .pisca i:nth-child(3n) { transform: rotate(12deg); }
+.pts-deco-natal .pisca i:nth-child(3n+1) { transform: rotate(-10deg); }
+@keyframes pts-pisca {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px 2px var(--lamp-luz); }
+  50% { opacity: .35; box-shadow: none; }
+}
+
+/* Neve: flocos ❄ caindo pela tela, com balanço de lado */
+.pts-deco-natal .floco { position: absolute; top: -24px; color: #fff; line-height: 1; text-shadow: 0 0 3px rgba(15, 59, 42, .45); animation: pts-neve-cai linear infinite, pts-neve-balanca ease-in-out infinite alternate; }
+@keyframes pts-neve-cai { to { transform: translateY(calc(100vh + 40px)); } }
+@keyframes pts-neve-balanca { from { margin-left: -14px; } to { margin-left: 14px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pts-deco-natal .floco { display: none; }
+  .pts-deco-natal .pisca i { animation: none; }
+}
+
+/* Celular: o topo da Home é uma fileira só de botões, sem vão no meio. Meias,
+   laço e varal cairiam em cima deles; fica só o festão (mais fino) e a faixa
+   de baixo. */
+@media (max-width: 640px) {
+  .pts-deco-natal .festao { top: -8px; height: 22px; background-size: 88px 22px; }
+  .pts-deco-natal .pisca { top: 6px; gap: 18px; }
+  .pts-deco-natal .pisca i { width: 5px; height: 8px; }
+  .pts-deco-natal .pisca i::before { left: .5px; }
+  .pts-deco-natal .meia,
+  .pts-deco-natal .laco,
+  .pts-deco-campanha .pendurado { display: none; }
+  .pts-deco-natal .bengala,
+  .pts-deco-campanha .faixa { height: 6px; }
+}
 
 
 /* --------------------------------------------------------------------------
@@ -390,6 +428,11 @@ html[data-pts-tema="natal"] .home-foguete::before,
 html[data-pts-tema="natal"] .home-foguete::after{ content: ""; width: 44px; height: 44px; background: center / contain no-repeat; }
 html[data-pts-tema="natal"] .home-foguete::before { background-image: var(--pts-i-arvore); }
 html[data-pts-tema="natal"] .home-foguete::after { background-image: var(--pts-i-noel); }
+@media (max-width: 640px) {
+  html[data-pts-tema="natal"] .home-foguete::before,
+  html[data-pts-tema="natal"] .home-foguete::after { width: 30px; height: 30px; }
+  html[data-pts-tema="natal"] .home-foguete { vertical-align: -4px; }
+}
 
 /* Cards de módulo */
 html[data-pts-tema="natal"] .home-card{ position: relative; overflow: visible; }
@@ -473,6 +516,10 @@ html[data-pts-tema="natal"] .solmodal-head::before {
   transform: translateX(-50%);
   background: var(--pts-i-fita) center / contain no-repeat;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3));
+}
+/* No celular o título ocupa a largura toda e o laço cairia em cima dele. */
+@media (max-width: 640px) {
+  html[data-pts-tema="natal"] .solmodal-head::before { display: none; }
 }
 html[data-pts-tema="natal"] .solmodal-head-txt h2 { color: #fff; }
 html[data-pts-tema="natal"] .solmodal-head-txt p { color: #cfe8d9; }
@@ -837,8 +884,13 @@ html[data-pts-tema]:not([data-pts-tema="halloween"]) .feed-page {
   background-color: var(--pts-page); background-image: var(--pts-home);
 }
 /* Espaço para o festão/meias (Natal) e o varal (campanhas) não cobrirem o título. */
-html[data-pts-tema="natal"] .feed-page { padding-top: 104px; }
+html[data-pts-tema="natal"] .feed-page { padding-top: 72px; }
 :is(html[data-pts-tema="outubro-rosa"], html[data-pts-tema="novembro-azul"]) .feed-page { padding-top: 84px; }
+/* No celular as meias e o varal não aparecem (ver .pts-deco): basta a altura do festão. */
+@media (max-width: 640px) {
+  html[data-pts-tema="natal"] .feed-page,
+  :is(html[data-pts-tema="outubro-rosa"], html[data-pts-tema="novembro-azul"]) .feed-page { padding-top: 30px; }
+}
 
 /* Destaques na cor do tema */
 html[data-pts-tema] .feed-btn-publicar:not(:disabled),
