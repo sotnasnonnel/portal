@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Send, X, Loader2, Lock, Mountain, MonitorPlay } from 'lucide-react';
+import { ArrowLeft, Send, X, Plus, Loader2, Lock, Mountain, MonitorPlay } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  moderaMontanha, problemaDaPalavra, palavraExibida, resumoMontanha, PALAVRA_MAX, ROTA_MONTANHA,
+  moderaMontanha, problemaDaPalavra, palavraExibida, resumoMontanha, separarPalavras, chavePalavra,
+  PALAVRA_MAX, ROTA_MONTANHA,
 } from '../../config/montanha';
 import { enviarPalavra, minhasPalavras, retirarPalavra } from '../../services/montanha';
 import { useMontanha, useEfeitosMontanha } from './useMontanha';
@@ -25,9 +26,10 @@ export default function EnviarPalavra() {
   const [minhas, setMinhas] = useState(null);
   const [subiu, setSubiu] = useState(null); // { texto, n } da palavra que acabou de ir
 
-  const carregarMinhas = useCallback(async () => {
-    try { setMinhas(await minhasPalavras()); } catch { setMinhas((m) => m ?? []); }
-  }, []);
+  const carregarMinhas = useCallback(() => minhasPalavras().then(
+    (lista) => setMinhas(lista),
+    () => setMinhas((m) => m ?? []),
+  ), []);
   useEffect(() => { carregarMinhas(); }, [carregarMinhas]);
 
   const maximo = estado?.max_por_pessoa ?? 3;
@@ -35,23 +37,49 @@ export default function EnviarPalavra() {
   const fechado = estado && !estado.aberta;
   const podeMandar = !fechado && restantes > 0;
 
+  const campo = useRef(null);
+
+  // Aceita uma palavra ou várias de uma vez ("Pessoas, Inovação"): cada uma
+  // vai como um envio separado. Antes, duas palavras juntas davam "uma palavra
+  // só" e a pessoa achava que só podia mandar uma.
   const mandar = async (e) => {
     e.preventDefault();
-    const p = texto.trim();
-    const problema = problemaDaPalavra(p);
-    if (problema) { setErro(problema); return; }
+    const lista = separarPalavras(texto);
+    if (!lista.length) { setErro('Escreva uma palavra.'); return; }
+    for (const p of lista) {
+      const problema = problemaDaPalavra(p);
+      if (problema) { setErro(lista.length > 1 ? `"${p}": ${problema}` : problema); return; }
+    }
+    const jaMandei = new Set((minhas || []).map((m) => m.chave));
+    const novas = lista.filter((p) => !jaMandei.has(chavePalavra(p)));
+    if (!novas.length) {
+      setErro(lista.length === 1 ? 'Você já mandou essa palavra.' : 'Você já mandou essas palavras.');
+      return;
+    }
+    if (novas.length > restantes) {
+      setErro(`Você pode mandar mais ${restantes} ${restantes === 1 ? 'palavra' : 'palavras'}: escolha ${restantes === 1 ? 'qual' : 'quais'}.`);
+      return;
+    }
     setEnviando(true);
     setErro('');
-    try {
-      await enviarPalavra(p);
-      setSubiu((s) => ({ texto: palavraExibida(p), n: (s?.n || 0) + 1 }));
-      setTexto('');
-      await carregarMinhas();
-    } catch (err) {
-      setErro(err.message);
-    } finally {
-      setEnviando(false);
+    const foram = [];
+    let falha = '';
+    for (const p of novas) {
+      try {
+        await enviarPalavra(p);
+        foram.push(palavraExibida(p));
+      } catch (err) {
+        falha = novas.length > 1 ? `"${palavraExibida(p)}": ${err.message}` : err.message;
+        break;
+      }
     }
+    if (foram.length) setSubiu((s) => ({ palavras: foram, n: (s?.n || 0) + 1 }));
+    setTexto(falha ? novas.slice(foram.length).join(' ') : '');
+    if (falha) setErro(falha);
+    await carregarMinhas();
+    setEnviando(false);
+    // O campo fica focado (e o teclado aberto no celular): é o convite para a próxima.
+    campo.current?.focus();
   };
 
   const retirar = async (chave) => {
@@ -82,15 +110,19 @@ export default function EnviarPalavra() {
         ) : (
           <form onSubmit={mandar} className="mt-enviar-form">
             <input
+              ref={campo}
               value={texto}
               onChange={(e) => { setTexto(e.target.value); setErro(''); }}
-              placeholder={podeMandar ? 'Sua palavra' : 'Você já mandou as suas palavras'}
+              placeholder={!podeMandar ? 'Você já mandou as suas palavras' : minhas?.length ? 'Mais uma?' : 'Sua palavra'}
               aria-label="Sua palavra"
-              maxLength={PALAVRA_MAX}
+              maxLength={(PALAVRA_MAX + 2) * maximo}
               autoCapitalize="sentences"
               autoComplete="off"
               enterKeyHint="send"
-              disabled={!podeMandar || enviando}
+              // readOnly, e não disabled, enquanto envia: disabled tira o foco
+              // e fecha o teclado do celular entre uma palavra e outra.
+              readOnly={enviando}
+              disabled={!podeMandar}
             />
             <button type="submit" className="mt-btn-primario" disabled={!podeMandar || enviando || !texto.trim()}>
               {enviando ? <Loader2 size={18} className="mt-gira" /> : <Send size={18} />}
@@ -102,14 +134,20 @@ export default function EnviarPalavra() {
 
         {subiu && (
           <div key={subiu.n} className="mt-subiu" role="status">
-            <span className="mt-subiu-palavra">{subiu.texto}</span>
-            <span className="mt-subiu-msg"><Mountain size={16} /> Sua palavra subiu a montanha!</span>
+            <span className="mt-subiu-palavra">{subiu.palavras.join(' · ')}</span>
+            <span className="mt-subiu-msg">
+              <Mountain size={16} />
+              {subiu.palavras.length > 1 ? 'Suas palavras subiram a montanha!' : 'Sua palavra subiu a montanha!'}
+              {restantes > 0 && !fechado && ` Cabem mais ${restantes}.`}
+            </span>
           </div>
         )}
 
-        {minhas && minhas.length > 0 && (
+        {minhas && !(fechado && minhas.length === 0) && (
           <div className="mt-minhas">
-            <span className="mt-minhas-tit">Suas palavras</span>
+            <span className="mt-minhas-tit">Suas palavras · {minhas.length} de {maximo}</span>
+            {/* Um espaço por palavra que a pessoa pode mandar: os vazios
+                mostram, sem precisar ler, que dá para mandar mais. */}
             <ul>
               {minhas.map((m) => (
                 <li key={m.chave}>
@@ -121,13 +159,20 @@ export default function EnviarPalavra() {
                   )}
                 </li>
               ))}
+              {!fechado && Array.from({ length: restantes }, (_, i) => (
+                <li key={`vazio-${i}`} className="is-vazio">
+                  <button type="button" onClick={() => campo.current?.focus()} aria-label="Mandar mais uma palavra">
+                    <Plus size={14} /> palavra
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         )}
         {!fechado && minhas && (
           <p className="mt-enviar-dica">
             {restantes > 0
-              ? `Uma palavra só por vez. Você ainda pode mandar ${restantes} ${restantes === 1 ? 'palavra' : 'palavras'}.`
+              ? `Você pode mandar ${restantes === maximo ? `até ${maximo}` : `mais ${restantes}`} ${restantes === 1 ? 'palavra' : 'palavras'}, uma de cada vez ou separadas por espaço.`
               : `Você já mandou as suas ${maximo} palavras. Para trocar, tire uma.`}
             {' '}Ninguém vê quem mandou cada palavra.
           </p>

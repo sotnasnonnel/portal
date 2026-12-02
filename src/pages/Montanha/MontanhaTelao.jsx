@@ -108,7 +108,7 @@ export default function MontanhaTelao() {
             ) : (
               <>
                 <strong>Aponte a câmera e mande sua palavra</strong>
-                <span>Uma palavra por vez. Quanto mais gente repetir, mais alto ela sobe.</span>
+                <span>Mande até {estado?.max_por_pessoa ?? 3} palavras. Quanto mais gente repetir, mais alto ela sobe.</span>
               </>
             )}
           </div>

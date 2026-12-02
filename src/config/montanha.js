@@ -43,7 +43,26 @@ export function problemaDaPalavra(texto) {
   return '';
 }
 
-const COM_ACENTO = 'ÁÀÂÃÄáàâãäÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ';
+/**
+ * Quebra o que a pessoa digitou em palavras: espaço, vírgula, ponto e vírgula,
+ * barra ou quebra de linha separam ("Pessoas, Inovação" vira duas). Hífen
+ * junta ("bem-estar" é uma). Tira repetidas (pela chave) e vazias.
+ */
+export function separarPalavras(texto) {
+  const vistas = new Set();
+  const out = [];
+  String(texto || '').split(/[\s,;/|]+/).forEach((parte) => {
+    const p = parte.replace(/^[.!?:'"()]+|[.!?:'"()]+$/g, '').trim();
+    if (!p) return;
+    const k = chavePalavra(p);
+    if (vistas.has(k)) return;
+    vistas.add(k);
+    out.push(p);
+  });
+  return out;
+}
+
+const COM_ACENTO ='ÁÀÂÃÄáàâãäÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ';
 const SEM_ACENTO = 'AAAAAaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn';
 
 /** A mesma chave do banco (app_private.montanha_chave): sem acento, minúscula. */

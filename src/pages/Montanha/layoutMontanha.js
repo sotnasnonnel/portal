@@ -18,8 +18,14 @@ export const GEO = {
 export const TAM_MAX = 92;
 export const TAM_MIN = 20;
 const TAM_UNICO = 44; // todas com o mesmo total: tamanho médio
-const ESPACO = 0.32; // entre palavras, em fração do tamanho
-const ENTRELINHA = 1.08;
+// Respiro entre palavras e entre linhas: uma parte proporcional ao tamanho e
+// um piso fixo. Sem o piso, com muitas palavras pequenas, tudo encolhe junto e
+// a montanha vira um bloco de texto embolado.
+export const espacoEntre = (tam) => tam * 0.4 + 3;
+const avancoLinha = (alt) => alt * 1.2 + 3;
+// A sobra de cada linha é distribuída entre as palavras (a linha acompanha a
+// encosta), até este múltiplo do espaço normal, para linha curta não espalhar.
+const MAX_EXTRA = 1.6;
 
 /** Largura útil da encosta na altura y. */
 export function larguraEm(y, geo = GEO) {
@@ -60,13 +66,13 @@ function empacotar(lista, aperto, medir, geo) {
   for (const p of lista) {
     const tam = tamanhoApertado(p.tamBase, aperto);
     const w = medir(p.texto, tam);
-    const espaco = tam * ESPACO;
+    const espaco = espacoEntre(tam);
     if (linha && linha.largura + espaco + w <= larguraEm(linha.y, geo)) {
       linha.itens.push({ ...p, tam, w });
       linha.largura += espaco + w;
       continue;
     }
-    if (linha) y = linha.y + linha.alt * ENTRELINHA;
+    if (linha) y = linha.y + avancoLinha(linha.alt);
     // Palavra grande perto do pico não cabe: desce até a encosta ficar larga.
     while (larguraEm(y, geo) < w && y < geo.fimY) y += 4;
     if (y + tam > geo.fimY) return null;
@@ -76,14 +82,20 @@ function empacotar(lista, aperto, medir, geo) {
   if (linha && linha.y + linha.alt > geo.fimY) return null;
 
   const itens = [];
-  linhas.forEach((l) => {
+  linhas.forEach((l, li) => {
     const base = l.y + l.alt * 0.8; // linha de base comum (as maiores mandam)
-    let x = geo.picoX - l.largura / 2;
+    const vaos = l.itens.length - 1;
+    const sobra = Math.max(0, larguraEm(l.y, geo) - l.largura);
+    const extraPorVao = vaos > 0 ? Math.min(sobra / vaos, espacoEntre(l.alt) * MAX_EXTRA) : 0;
+    const larguraFinal = l.largura + extraPorVao * vaos;
+    let x = geo.picoX - larguraFinal / 2;
     l.itens.forEach((it, i) => {
-      if (i > 0) x += it.tam * ESPACO;
+      if (i > 0) x += espacoEntre(it.tam) + extraPorVao;
       itens.push({
         chave: it.chave, texto: it.texto, total: it.total, faixa: it.faixa,
         x: x + it.w / 2, y: base, tam: it.tam,
+        // Xadrez de tons: vizinhas de lado e de cima nunca têm a mesma cor.
+        alterna: (li + i) % 2 === 1,
       });
       x += it.w;
     });
@@ -109,8 +121,12 @@ export function montarLayout(palavras, medir = medirEstimado, geo = GEO) {
     tamBase: tamanhoPara(p.total, maxT),
   }));
   const tentativas = [];
-  for (let f = 1; f >= 0.3; f *= 0.9) tentativas.push({ faixa: f, geral: 1 });
-  for (let g = 0.94; g >= 0.55; g *= 0.94) tentativas.push({ faixa: 0.3, geral: g });
+  // Ordem do aperto: primeiro aproxima as grandes das pequenas, mas sem
+  // apagar o destaque do topo (faixa >= 0.5); depois encolhe tudo; só no fim
+  // achata o destaque de vez. Cortar palavra é o último recurso.
+  for (let f = 1; f >= 0.5; f *= 0.9) tentativas.push({ faixa: f, geral: 1 });
+  for (let g = 0.94; g >= 0.55; g *= 0.95) tentativas.push({ faixa: 0.5, geral: g });
+  for (let g = 0.55; g >= 0.45; g *= 0.96) tentativas.push({ faixa: 0.3, geral: g });
   for (const aperto of tentativas) {
     const itens = empacotar(base, aperto, medir, geo);
     if (itens) return { itens, escondidas: 0 };

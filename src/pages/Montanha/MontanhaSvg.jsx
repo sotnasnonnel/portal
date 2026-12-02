@@ -162,7 +162,7 @@ export default function MontanhaSvg({ palavras, efeitos, className = '', titulo 
               )}
               <text
                 key={ef ? `t${ef.n}` : 't'}
-                className={`mt-p-txt faixa-${it.faixa}${ef ? ` mt-p-${ef.tipo}` : ''}`}
+                className={`mt-p-txt faixa-${it.faixa}${it.alterna ? ' is-alt' : ''}${ef ? ` mt-p-${ef.tipo}` : ''}`}
                 style={{ fontSize: it.tam, ...(ef?.atraso ? { animationDelay: `${ef.atraso}ms` } : null) }}
                 textAnchor="middle"
               >

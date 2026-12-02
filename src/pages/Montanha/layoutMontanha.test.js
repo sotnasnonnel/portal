@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { montarLayout, larguraEm, tamanhoPara, faixaPara, medirEstimado, GEO } from './layoutMontanha.js';
 import {
   problemaDaPalavra, chavePalavra, palavraExibida, resumoMontanha, ordenarPalavras, somarPalavra,
-  sortearExemplo, EXEMPLOS_SIMULACAO, moderaMontanha,
+  sortearExemplo, EXEMPLOS_SIMULACAO, moderaMontanha, separarPalavras,
 } from '../../config/montanha.js';
 
 const p = (palavra, total, i = 0) => ({
@@ -101,4 +101,35 @@ test('layout: com palavras demais, encolhe e por fim corta as menos repetidas', 
 
 test('layout vazio', () => {
   assert.deepEqual(montarLayout([]), { itens: [], escondidas: 0 });
+});
+
+test('separarPalavras: espaço e vírgula separam, hífen junta, repetidas saem', () => {
+  assert.deepEqual(separarPalavras('Pessoas, Inovação'), ['Pessoas', 'Inovação']);
+  assert.deepEqual(separarPalavras('  pessoas   PESSOAS; bem-estar / Garra. '), ['pessoas', 'bem-estar', 'Garra']);
+  assert.deepEqual(separarPalavras(''), []);
+});
+
+test('layout: palavras da mesma linha não se encostam (com muitas palavras)', () => {
+  const nomes = EXEMPLOS_SIMULACAO.map(([w]) => w);
+  const lista = Array.from({ length: 190 }, (_, i) => ({
+    ...p(`${nomes[i % nomes.length]}${'a'.repeat(Math.floor(i / nomes.length))}`, i < 3 ? 20 - i * 4 : 1 + (i % 3), i),
+    chave: `k${i}`,
+  }));
+  const { itens } = montarLayout(lista);
+  const porLinha = new Map();
+  itens.forEach((it) => porLinha.set(it.y, [...(porLinha.get(it.y) || []), it]));
+  porLinha.forEach((linha) => {
+    linha.sort((a, b) => a.x - b.x);
+    for (let i = 1; i < linha.length; i += 1) {
+      const a = linha[i - 1]; const b = linha[i];
+      const vao = (b.x - medirEstimado(b.texto, b.tam) / 2) - (a.x + medirEstimado(a.texto, a.tam) / 2);
+      assert.ok(vao >= 6, `${a.texto} e ${b.texto} encostadas (${vao.toFixed(1)})`);
+    }
+  });
+  // E linhas vizinhas não se sobrepõem na vertical.
+  const ys = [...porLinha.keys()].sort((x, y) => x - y);
+  for (let i = 1; i < ys.length; i += 1) {
+    const alturaDeBaixo = Math.max(...porLinha.get(ys[i]).map((it) => it.tam));
+    assert.ok(ys[i] - alturaDeBaixo * 0.8 >= ys[i - 1] + 2, 'linhas sobrepostas');
+  }
 });

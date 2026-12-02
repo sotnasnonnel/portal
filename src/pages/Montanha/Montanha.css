@@ -684,6 +684,11 @@
 .faixa-alto { fill: var(--terracotta-red); }
 .faixa-meio { fill: var(--blue); }
 .faixa-base { fill: #4a6283; }
+/* Tom alternado (xadrez) nas palavras menores: com muitas palavras do mesmo
+   tamanho, é o que deixa o olho separar uma da outra. */
+.faixa-meio.is-alt { fill: #46658c; }
+.faixa-base { fill: #3b5474; }
+.faixa-base.is-alt { fill: #6a84a6; }
 
 .mt-p-inicial {
   animation: mt-surge 0.8s var(--mt-mola) both;
@@ -869,6 +874,29 @@
 }
 .mt-minhas li button:hover {
   background: var(--terracotta-soft);
+}
+/* Espaço de palavra que ainda dá para mandar. */
+.mt-minhas li.is-vazio {
+  padding: 0;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  animation: none;
+}
+.mt-minhas li.is-vazio button {
+  display: inline-flex;
+  gap: var(--space-1);
+  width: auto;
+  height: 100%;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.mt-minhas li.is-vazio button:hover {
+  color: var(--terracotta-dark);
+  background: var(--terracotta-light);
 }
 
 .mt-enviar-montanha {
