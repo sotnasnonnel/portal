@@ -22,6 +22,9 @@ function Fantasia({ id }) {
   const { user, fotoUrl } = useAuth();
   const { dados, fotoParceiro } = useFantasia(!!user?.id);
   const [vendo, setVendo] = useState(false);
+  // Antes da primeira resposta do banco não se sabe quem carrega quem na
+  // dupla: melhor não desenhar do que desenhar trocado.
+  if (!dados) return null;
   const pessoas = naOrdem(
     id,
     { foto: fotoUrl, rosto: dados?.rosto, nome: user?.nome },
