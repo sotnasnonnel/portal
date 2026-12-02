@@ -409,7 +409,7 @@ export default function FichaRoi() {
           )}
           <p className="pg-campo-dica">
             Dá para salvar com pendências e voltar depois. Só ficha completa e validada pela equipe de
-            Inovação entra no <Link className="pg-link" to="/programas/ranking">Ranking</Link>.
+            Inovação entra no ranking.
           </p>
         </div>
 

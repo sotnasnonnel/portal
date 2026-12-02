@@ -331,7 +331,7 @@ const COLUNAS = `
   validacao, parecer, validado_por, validado_em, criado_em, updated_at
 `;
 
-/** Todas as fichas — o Ranking é aberto a todos (RLS: select true). */
+/** As fichas que a RLS deixa ver: todas para o admin (Ranking), só as próprias para os outros. */
 export async function listarFichas() {
   const { data, error } = await supabase.from('programas_roi').select(COLUNAS);
   if (error) throw new Error(`Não foi possível carregar as fichas de ROI: ${error.message}`);

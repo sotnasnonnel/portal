@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { AlertCircle, ClipboardCheck, Loader2, Trophy } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { ehAdminProgramas } from '../../../../config/programas';
+import { REGRAS_INOVACAO } from '../../../../config/programasTermos';
 import { listarIdeias } from '../../lib/ideias';
 import {
   MAX_CRITERIOS, MAX_REQUISITOS, NOTA_MAXIMA, PONTOS_POSICAO, PONTOS_REQUISITO, PRAZO_RELATORIO, REQUISITOS, calcularFinanceiro, fmtPontos, calcularTempo, listarFichas, montarRanking,
@@ -10,10 +11,15 @@ import {
 } from '../../lib/roi';
 import ValidarFichaModal from '../components/ValidarFichaModal';
 
+const CRITERIOS_PREMIACAO = REGRAS_INOVACAO.secoes.find((s) => s.titulo === 'Critérios de premiação');
+
 /**
  * Ranking do Programa de Inovação 2026 — a pontuação que sai das fichas de ROI.
  *
- * Aberto a todos, como o Painel da Inovação. Três listas, porque são três
+ * Só da equipe de Inovação (admin do módulo): o ranking mostra as fichas de
+ * todo mundo, e quem participa vê só o que é seu (Campo de Ideias e a própria
+ * ficha). O banco barra igual (supabase_migration_programas_roi_so_admin.sql).
+ * Três listas, porque são três
  * perguntas diferentes:
  *   classificação     -> quem está ganhando (só ficha validada e elegível)
  *   fora do ranking   -> o que ainda falta para cada ficha entrar
@@ -62,7 +68,7 @@ export default function Ranking() {
     }
   }, []);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { if (souAdmin) carregar(); }, [carregar, souAdmin]);
 
   const ranking = useMemo(() => montarRanking(registros, fichas), [registros, fichas]);
 
@@ -107,6 +113,8 @@ export default function Ranking() {
     </td>
   );
 
+  if (!souAdmin) return <Navigate to="/programas/ideias" replace />;
+
   return (
     <div className="pg-page pg-page-wide">
       <h1 className="pg-title"><Trophy size={24} /> Ranking</h1>
@@ -124,6 +132,18 @@ export default function Ranking() {
             <strong>{ranking.length}</strong> no ranking
             <span> · {aguardando} aguardando validação · {semFicha.length} iniciativa(s) sem ficha</span>
           </p>
+
+          {/* Texto literal das regras do programa (o mesmo do popup do Campo de
+              Ideias). A conta abaixo, em "Classificação", segue roi.js. */}
+          {CRITERIOS_PREMIACAO && (
+            <div className="pg-card">
+              <h2 className="pg-card-tit">{CRITERIOS_PREMIACAO.titulo}</h2>
+              <p className="pg-campo-dica">{CRITERIOS_PREMIACAO.intro}</p>
+              <ul className="pg-regras">
+                {CRITERIOS_PREMIACAO.itens.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          )}
 
           <div className="pg-card">
             <h2 className="pg-card-tit">Classificação</h2>

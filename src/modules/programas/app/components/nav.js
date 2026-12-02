@@ -18,10 +18,12 @@ import {
 const PROGRAMA_NAV = {
   ideias: {
     participar: [{ label: 'Campo de Ideias', href: '/programas/ideias', Icon: Lightbulb }],
-    // O Ranking sai das fichas de ROI de cada registro; é leitura, como o painel.
+    // O Ranking sai das fichas de ROI de todos os registros, então é só da
+    // equipe de Inovação (admin): quem participa vê só o que é seu, no Campo
+    // de Ideias e na própria ficha.
     painel: [
       { label: 'Painel da Inovação', href: '/programas/dashboard', Icon: LayoutDashboard },
-      { label: 'Ranking', href: '/programas/ranking', Icon: Trophy },
+      { label: 'Ranking', href: '/programas/ranking', Icon: Trophy, soAdmin: true },
     ],
   },
   // Consulta, não participação: por isso entra sem painel — os números dela
@@ -83,7 +85,9 @@ export function navSections({
     .filter((k) => PROGRAMA_NAV[k].painel)
     .filter((k) => !PROGRAMA_NAV[k].soComercial || ehComercial)
     .filter((k) => !PROGRAMA_NAV[k].soAvaliadorAwards || avaliaAwards)
-    .flatMap((k) => PROGRAMA_NAV[k].painel);
+    .flatMap((k) => PROGRAMA_NAV[k].painel)
+    .filter((item) => !item.soAdmin || ehAdmin)
+    .map(({ soAdmin, ...item }) => item);   // eslint-disable-line no-unused-vars
 
   const secoes = [
     {
