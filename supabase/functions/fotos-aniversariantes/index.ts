@@ -17,6 +17,10 @@
 //   { feed: [ids] }    -> autores de posts e comentários do feed. O cliente diz
 //                         quem está na tela; a RPC feed_autores corta quem não
 //                         tem nada visível no feed (pedido do usuário, 20/10/2026).
+//   { fantasias: [ids] } -> fantasias de Natal: quem está fantasiado e quem
+//                         está no colo de alguém na dupla de elfos. A RPC
+//                         pontos_fantasia_rostos corta o resto (pedido do
+//                         usuário, 02/12/2026: todo mundo vê a de todo mundo).
 //
 // A foto sai do hub quando ele tem; quando não tem (o hub cobre só parte da
 // empresa), do próprio Microsoft 365 pela permissão de aplicativo — ver
@@ -122,7 +126,7 @@ Deno.serve(async (req) => {
       auth: { persistSession: false },
       global: { headers: { Authorization: authHeader } },
     });
-    let corpo: { mural?: unknown; feed?: unknown } = {};
+    let corpo: { mural?: unknown; feed?: unknown; fantasias?: unknown } = {};
     try {
       corpo = (await req.json()) ?? {};
     } catch {
@@ -133,8 +137,17 @@ Deno.serve(async (req) => {
       ? corpo.feed.filter((x): x is string => typeof x === "string").slice(0, 60)
       : null;
 
+    const fantasias = Array.isArray(corpo.fantasias)
+      ? corpo.fantasias.filter((x): x is string => typeof x === "string").slice(0, 60)
+      : null;
+
     const ids = new Set<string>();
-    if (feed) {
+    if (fantasias) {
+      if (fantasias.length === 0) return json({ fotos: {}, ids: [] });
+      const { data: rostos, error: eFant } = await comoUsuario.rpc("pontos_fantasia_rostos", { p_ids: fantasias });
+      if (eFant) return json({ error: eFant.message }, 401);
+      for (const id of (rostos ?? []) as string[]) ids.add(id);
+    } else if (feed) {
       if (feed.length === 0) return json({ fotos: {}, ids: [] });
       const { data: autores, error: eFeed } = await comoUsuario.rpc("feed_autores", { p_ids: feed });
       if (eFeed) return json({ error: eFeed.message }, 401);

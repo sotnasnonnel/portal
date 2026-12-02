@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@supabase/supabase-js": "^2.103.0",
     "fflate": "^0.8.3",
     "jspdf": "^4.2.1",

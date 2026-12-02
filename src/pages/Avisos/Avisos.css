@@ -254,7 +254,7 @@
 .home-avisos-links { display: inline-flex; gap: 12px; font-size: var(--font-size-sm); }
 .home-avisos-links a { color: var(--terracotta); text-decoration: none; font-weight: 600; }
 .home-avisos-links a:hover { text-decoration: underline; }
-.home-avisos-palco { position: relative; }
+.home-avisos-palco { position: relative; touch-action: pan-y; }
 .home-avisos-slide {
   display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: center; gap: 18px;
   overflow: hidden; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: #fff;
@@ -280,10 +280,17 @@
   border: 0; border-radius: 50%; background: none; color: var(--ink-soft); cursor: pointer;
 }
 .home-avisos-seta:hover { background: #f1f5f9; color: var(--ink); }
-.home-avisos-ponto { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--border-strong); cursor: pointer; }
+.home-avisos-ponto { flex: none; width: 8px; height: 8px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--border-strong); cursor: pointer; }
 .home-avisos-ponto.is-on { width: 22px; border-radius: 4px; background: var(--terracotta); }
 .home-avisos-vazio {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 16px; border: 1px dashed var(--border-strong); border-radius: 12px; background: #fff;
   color: var(--muted); font-size: var(--font-size-sm);
+}
+
+/* Celular: sem setas; troca arrastando o dedo (AvisosHome.jsx) e os pontos
+   embaixo mostram quantos avisos há. */
+@media (max-width: 640px) {
+  .home-avisos-seta { display: none; }
+  .home-avisos-pontos { gap: 8px; margin-top: 10px; }
 }

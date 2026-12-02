@@ -27,7 +27,11 @@ export const SELO_MOLDURA = {
 
 /** Classes de uma moldura para somar à bolinha da pessoa. */
 export function classeMoldura(id) {
-  return id ? `pts-ring pts-${id}` : '';
+  if (!id) return '';
+  // Fantasias de Natal (config/fantasias.js): sem anel; a roupa é desenhada
+  // em volta da bolinha pelo SeloMoldura.
+  if (id.startsWith('f-')) return 'pts-ring pts-fantasia';
+  return `pts-ring pts-${id}`;
 }
 
 // Mês de cada tema (1 a 12). Fora do mês o tema não vale, nem para quem já o
@@ -63,7 +67,7 @@ export const AMOSTRA_TEMA = {
   'th-halloween': ['#0f0c13', '#e3a344', '#0c0a0f', 'abobora'],
   'th-outubro-rosa': ['#7a1c4b', '#ec4f95', '#fff1f7', 'lacoRosa'],
   'th-novembro-azul': ['#0e2f5c', '#2b7fd9', '#eef5fd', 'bigode'],
-  'th-natal': ['#0f3b2a', '#c0392b', '#fbf7f0', 'arvore'],
+  'th-natal': ['#1c464c', '#c41f26', '#fbf6ec', 'arvore'],
 };
 
 // Ícones que a pessoa escolhe para o recado de aniversário (até 3). O id é o

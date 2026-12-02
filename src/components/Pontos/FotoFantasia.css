@@ -1,0 +1,162 @@
+/* Fantasia de Natal com a foto no buraco do rosto (FotoFantasia.jsx). */
+.fantasia {
+  position: relative;
+  display: block;
+  user-select: none;
+}
+.fantasia-roupa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.fantasia-rosto {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f1c9a5;
+}
+.fantasia-rosto img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+}
+.fantasia-iniciais {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6b3b1f;
+  font-weight: 800;
+  font-size: var(--font-size-lg);
+}
+
+/* Botões das fantasias (editor e card da Home), iguais aos da Personalização */
+.fant-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 14px;
+  border: none; border-radius: var(--ctl-radius-sm); background: var(--terracotta); color: #fff;
+  font: inherit; font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.fant-btn:hover:not(:disabled) { background: var(--terracotta-dark); }
+.fant-btn:disabled { opacity: .55; cursor: not-allowed; }
+.fant-btn.is-sec { background: #fff; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.fant-btn.is-sec:hover:not(:disabled) { background: var(--bg-soft); }
+.fant-spin { animation: fant-gira 1s linear infinite; }
+@keyframes fant-gira { to { transform: rotate(360deg); } }
+
+/* Editor (EditorFantasia.jsx) */
+.fant-ed-fundo {
+  position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px;
+  background: rgba(15, 23, 42, .55);
+}
+.fant-ed {
+  width: min(720px, 100%); max-height: calc(100vh - 32px); overflow: auto;
+  background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+.fant-ed-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.fant-ed-head h2 { margin: 0; font-size: var(--font-size-xl); color: var(--ink); }
+.fant-ed-x { display: grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: none; border-radius: 50%; background: var(--bg-soft); color: var(--ink-soft); cursor: pointer; }
+.fant-ed-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; padding: 20px; }
+.fant-ed-palco {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #ffffff, #eef4f3 70%); touch-action: none; cursor: grab;
+}
+.fant-ed-palco:active { cursor: grabbing; }
+.fant-ed-prev { width: min(100%, 300px); max-height: 440px; }
+.fant-ed-prev.fantasia { width: auto; height: min(440px, 60vh); }
+.fant-ed-alvo { position: absolute; border-radius: 50%; outline: 2px dashed rgba(196, 31, 38, .75); outline-offset: 2px; pointer-events: none; }
+.fant-ed-dica { margin: 0; color: var(--muted); font-size: var(--font-size-xs); }
+.fant-ed-ctrl { display: flex; flex-direction: column; gap: 14px; }
+.fant-ed-quem { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg-soft); }
+.fant-ed-quem button { min-height: var(--ctl-h-sm); border: none; border-radius: 8px; background: none; font: inherit; font-size: var(--font-size-sm); font-weight: 600; color: var(--ink-soft); cursor: pointer; }
+.fant-ed-quem button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.fant-ed-campo { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-size-sm); font-weight: 600; color: var(--ink-soft); }
+.fant-ed-campo input[type="range"] { width: 100%; accent-color: var(--terracotta); }
+.fant-ed-busca { display: flex; align-items: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--ctl-radius-sm); color: var(--muted); }
+.fant-ed-busca input { flex: 1; min-width: 0; border: none; outline: none; font: inherit; font-size: var(--font-size-sm); font-weight: 400; color: var(--ink); background: none; }
+.fant-ed-busca:focus-within { border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(195, 94, 30, .15); }
+.fant-ed-lista { margin: -8px 0 0; padding: 4px; list-style: none; border: 1px solid var(--border); border-radius: 10px; max-height: 180px; overflow: auto; }
+.fant-ed-lista button { width: 100%; padding: 8px 10px; border: none; border-radius: 6px; background: none; text-align: left; font: inherit; font-size: var(--font-size-sm); color: var(--ink); cursor: pointer; }
+.fant-ed-lista button:hover, .fant-ed-lista button:focus-visible { background: var(--bg-soft); }
+.fant-ed-nota { margin: 0; color: var(--muted); font-size: var(--font-size-xs); }
+.fant-ed-aviso { margin: 0; color: #b42318; font-size: var(--font-size-xs); }
+.fant-ed-zerar { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; color: var(--muted); font: inherit; font-size: var(--font-size-xs); cursor: pointer; }
+.fant-ed-zerar:hover:not(:disabled) { color: var(--ink); }
+.fant-ed-acoes { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .fant-ed-corpo { grid-template-columns: 1fr; }
+  .fant-ed-prev.fantasia { height: min(340px, 46vh); }
+}
+
+.fant-ed-mascotes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fant-ed-mascotes button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; font-size: var(--font-size-xs); font-weight: 600; color: var(--ink-soft); cursor: pointer; }
+.fant-ed-mascotes button.is-on { border-color: var(--terracotta); box-shadow: 0 0 0 2px rgba(195, 94, 30, .2); color: var(--ink); }
+.fant-ed-mascotes img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px var(--border); }
+
+/* Foto que abre a versão grande para compartilhar */
+.fant-abrir { display: block; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 12px; }
+.fant-abrir:focus-visible { outline: 3px solid var(--nt-ouro, #d9a21b); outline-offset: 4px; }
+
+/* Compartilhar (CompartilharFantasia.jsx) */
+.fant-comp-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; padding: 20px; }
+.fant-comp-palco { display: grid; place-items: center; padding: 16px; border-radius: 12px; background: linear-gradient(180deg, #0f2c31, #1c464c 80%); }
+.fant-comp-foto.fantasia { width: auto; height: min(480px, 62vh); max-width: 100%; }
+.fant-comp-texto { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--ctl-radius-sm); font: inherit; font-size: var(--font-size-sm); font-weight: 400; color: var(--ink); resize: vertical; }
+.fant-comp-texto:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(195, 94, 30, .15); }
+.fant-btn.fant-btn-wpp { background: #1f9d55; }
+.fant-btn.fant-btn-wpp:hover:not(:disabled) { background: #177d43; }
+@media (max-width: 640px) {
+  .fant-comp-corpo { grid-template-columns: 1fr; }
+  .fant-comp-foto.fantasia { height: min(320px, 42vh); }
+}
+
+/* Galeria e fantasia de outra pessoa (GaleriaFantasias.jsx) */
+.fant-gal { width: min(880px, 100%); }
+.fant-gal-vazio { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 48px 20px; color: var(--muted); font-size: var(--font-size-sm); }
+.fant-gal-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0; padding: 20px; list-style: none; }
+.fant-gal-grade button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 10px 6px; border: 1px solid var(--border); border-radius: 12px; background: #fdf1ef; font: inherit; font-size: var(--font-size-sm); font-weight: 600; color: var(--ink); cursor: pointer; }
+.fant-gal-grade button:hover, .fant-gal-grade button:focus-visible { border-color: var(--nt-verde, #2f8a3c); }
+.fant-gal-foto.fantasia { width: auto; height: 150px; max-width: 100%; }
+.fant-gal-um { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+.fant-gal-um .fant-comp-palco { width: 100%; }
+.fant-av-clicavel { cursor: zoom-in; }
+.fant-gal .fant-ed-head { position: sticky; top: 0; z-index: 2; background: #fff; }
+.fant-gal-busca { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; }
+.fant-gal-busca input { flex: 1; min-width: 0; height: var(--ctl-h); padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: var(--font-size-sm); }
+.fant-gal-busca span { flex: none; color: var(--muted); font-size: var(--font-size-sm); }
+.fant-gal-grade button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fantasia aberta: foto à esquerda, curtidas e comentários à direita */
+.fant-gal-um { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.fant-gal-um-foto { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.fant-gal-conta { display: inline-flex; align-items: center; gap: 10px; font-size: var(--font-size-2xs); font-weight: 700; }
+.fant-gal-conta span { display: inline-flex; align-items: center; gap: 3px; color: #c41f26; }
+.fant-gal-conta span.is-com { color: var(--ink-soft); }
+.fant-soc { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.fant-soc-curtir { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.fant-soc-coracao { display: inline-flex; align-items: center; gap: 6px; height: var(--ctl-h-sm); padding: 0 14px; border: 1px solid #f1c4c6; border-radius: 999px; background: #fff; color: #c41f26; font: inherit; font-size: var(--font-size-sm); font-weight: 700; cursor: pointer; }
+.fant-soc-coracao.is-on { background: #c41f26; border-color: #c41f26; color: #fff; }
+.fant-soc-coracao b { padding-left: 6px; border-left: 1px solid currentColor; }
+.fant-soc-quem { color: var(--muted); font-size: var(--font-size-sm); }
+.fant-soc-lista { display: flex; flex-direction: column; gap: 8px; max-height: 320px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.fant-soc-lista li { padding: 8px 12px; border-radius: 12px; background: #fdf1ef; color: var(--ink); font-size: var(--font-size-sm); line-height: 1.4; overflow-wrap: anywhere; }
+.fant-soc-lista li small { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--muted); font-size: var(--font-size-2xs); }
+.fant-soc-lista li small button { display: grid; place-items: center; padding: 2px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.fant-soc-lista li small button:hover { color: #c41f26; }
+.fant-soc-lista li.fant-soc-vazio { background: none; padding: 0; color: var(--muted); }
+.fant-soc-vazio { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: var(--font-size-sm); }
+.fant-soc-form { display: flex; gap: 8px; margin-top: auto; }
+.fant-soc-form input { flex: 1; min-width: 0; height: var(--ctl-h); padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: var(--font-size-sm); }
+.fant-soc-form .fant-btn { flex: none; width: var(--ctl-h); justify-content: center; padding: 0; }
+.fant-soc-erro { margin: 0; color: #c41f26; font-size: var(--font-size-sm); }
+@media (max-width: 720px) {
+  .fant-gal-um { grid-template-columns: 1fr; }
+}
+.fant-esc-nota { margin: 0; padding: 14px 20px 0; color: var(--ink-soft); font-size: var(--font-size-sm); }
+.fant-esc-erro { padding: 8px 20px 0; }
+.fant-gal-grade button:disabled { cursor: progress; opacity: .7; }

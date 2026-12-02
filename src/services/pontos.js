@@ -26,7 +26,9 @@ export async function catalogo() {
   const { data, error } = await supabase
     .from('pontos_itens')
     .select('id, categoria, nome, descricao, grupo, mes, custo')
-    .eq('ativo', true)
+    // No ambiente local, as fantasias de Natal aparecem mesmo desligadas,
+    // para testar antes de ligar na loja (supabase_migration_pontos_fantasias.sql).
+    .or(import.meta.env.DEV ? 'ativo.eq.true,id.like.f-%' : 'ativo.eq.true')
     .order('ordem');
   checar(error);
   return data || [];
@@ -95,5 +97,57 @@ export async function responderParabens(recadoId, texto) {
 /** Liga/desliga os sustos aleatórios do tema Halloween. */
 export async function definirSustos(ligar) {
   const { error } = await supabase.rpc('pontos_definir_sustos', { p_ligar: ligar });
+  checar(error);
+}
+
+// ---- Fantasias de Natal (supabase_migration_pontos_fantasias.sql) -----------
+
+/** { parceiro_id, parceiro_nome, rosto, rosto_parceiro, no_colo_de: [{ id, nome }] } */
+export async function fantasiaMinha() {
+  const { data, error } = await supabase.rpc('pontos_fantasia_minha');
+  checar(error);
+  return data || {};
+}
+
+/** Salva o colega da dupla e os enquadramentos. Colega novo recebe aviso. */
+export async function salvarFantasia({ parceiroId = null, rosto = null, rostoParceiro = null, mascote = null, invertido = false }) {
+  const { error } = await supabase.rpc('pontos_fantasia_salvar', {
+    p_parceiro: parceiroId, p_rosto: rosto, p_rosto_parceiro: rostoParceiro, p_mascote: mascote, p_invertido: invertido,
+  });
+  checar(error);
+}
+
+/** Sai do colo de alguém na dupla de elfos. */
+export async function sairDaFantasia(deId) {
+  const { error } = await supabase.rpc('pontos_fantasia_sair', { p_de: deId });
+  checar(error);
+}
+
+/** Todo mundo fantasiado agora (tema de Natal em uso, em dezembro). */
+export async function fantasiasDaGalera() {
+  const { data, error } = await supabase.rpc('pontos_fantasias_galera');
+  checar(error);
+  return data || [];
+}
+
+/** { curtidas, eu_curti, quem_curtiu: [nome], comentarios: [{ id, de_id, nome, texto, criado_em, pode_apagar }] } */
+export async function socialDaFantasia(donoId) {
+  const { data, error } = await supabase.rpc('pontos_fantasia_social', { p_dono: donoId });
+  checar(error);
+  return data;
+}
+
+export async function curtirFantasia(donoId, curtir) {
+  const { error } = await supabase.rpc('pontos_fantasia_curtir', { p_dono: donoId, p_curtir: curtir });
+  checar(error);
+}
+
+export async function comentarFantasia(donoId, texto) {
+  const { error } = await supabase.rpc('pontos_fantasia_comentar', { p_dono: donoId, p_texto: texto });
+  checar(error);
+}
+
+export async function apagarComentarioFantasia(id) {
+  const { error } = await supabase.rpc('pontos_fantasia_apagar_comentario', { p_id: id });
   checar(error);
 }

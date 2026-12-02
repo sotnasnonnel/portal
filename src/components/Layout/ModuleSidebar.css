@@ -280,3 +280,15 @@
   }
   .modSb-overlay.is-visible { opacity: 1; pointer-events: auto; }
 }
+
+/* Fantasia de Natal no pé do menu (Pontos/FantasiaNoMenu.jsx): fica no fim da
+   lista, encostada embaixo quando sobra espaço. Some com o menu recolhido e
+   em tela baixa, onde não cabe. */
+.modSb-fantasia { margin: auto auto 0; padding-top: 12px; }
+.modSb-fantasia-foto.fantasia { width: auto; height: 190px; }
+.modSb.isCollapsed .modSb-fantasia { display: none; }
+@media (max-height: 640px) { .modSb-fantasia { display: none; } }
+/* Com a fantasia inteira aparecendo no menu, a bolinha do rodapé sai. */
+@media (min-height: 641px) {
+  .modSb:not(.isCollapsed):has(.modSb-fantasia) .modSb-avatar { display: none; }
+}

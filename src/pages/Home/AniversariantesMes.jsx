@@ -57,7 +57,7 @@ function Avatar({ p, foto, visual, t = tom(p.colaborador_id) }) {
       {foto && !falhou
         ? <img src={foto} alt="" onError={() => setFalhou(true)} />
         : iniciais(p.nome)}
-      <SeloMoldura moldura={moldura} />
+      <SeloMoldura moldura={moldura} pessoaId={p.colaborador_id} nome={nomeProprio(p.nome)} />
     </span>
   );
 }

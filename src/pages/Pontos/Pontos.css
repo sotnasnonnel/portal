@@ -209,3 +209,10 @@
 .pl-sustos .pl-btn:hover:not(:disabled) { background: #f0b960; }
 .pl-sustos .pl-btn.is-sec { background: transparent; color: #ece3d4; box-shadow: inset 0 0 0 1px #3a3040; }
 .pl-sustos-teste { border-style: solid; border-color: #e3a344; color: #8a5a10; font-weight: 700; }
+
+/* Fantasias de Natal (config/fantasias.js) */
+.pl-fant-mini.fantasia { width: auto; height: 96px; }
+.pl-voce-fantasia.fantasia { width: auto; height: 220px; flex: none; }
+.pl-voce-ajustar { margin-top: 8px; }
+.pl-colo { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+.pl-colo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--font-size-sm); color: var(--ink-soft); }

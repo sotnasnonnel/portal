@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, X, Loader2, CalendarClock, Eye, Aperture, Award, Palette, MessageSquareHeart, Star, Flame, History } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
-import { catalogo, comprar, usar, extrato as lerExtrato, definirSustos } from '../../services/pontos';
+import { catalogo, comprar, usar, extrato as lerExtrato, definirSustos, sairDaFantasia } from '../../services/pontos';
 import {
   CATEGORIAS, NOME_MES, AMOSTRA_TEMA, COMO_GANHAR, TEMA_PADRAO, GRUPOS_TITULO, GRUPO_TITULO, classeMoldura, temaNoMes,
 } from '../../config/pontos';
@@ -11,6 +11,11 @@ import { IMG } from '../../config/pontosImagens';
 import Insignia from '../../components/Pontos/Insignia';
 import SeloMoldura from '../../components/Pontos/SeloMoldura';
 import RecadoMural from '../../components/Pontos/RecadoMural';
+import FotoFantasia from '../../components/Pontos/FotoFantasia';
+import EditorFantasia from '../../components/Pontos/EditorFantasia';
+import CompartilharFantasia from '../../components/Pontos/CompartilharFantasia';
+import { useFantasia } from '../../components/Pontos/useFantasia';
+import { ehFantasia, naOrdem } from '../../config/fantasias';
 import { iniciais, nomeProprio, cargo } from '../../utils/pessoas';
 import { isSuperAdmin } from '../../config/superAdmin';
 import './Pontos.css';
@@ -52,19 +57,29 @@ function Bolinha({ nome, foto, moldura, tam = 52 }) {
 // ---------------------------------------------------------------------------
 // "Você": como a pessoa aparece de verdade, em cada lugar do portal
 // ---------------------------------------------------------------------------
-function Voce({ user, foto, moldura, titulo, tituloNome, mural, olhando }) {
+function Voce({ user, foto, moldura, titulo, tituloNome, mural, olhando, fantasia, onAjustar, onAbrir }) {
   const nome = nomeProprio(user?.nome);
   const curto = nome.split(' ').filter((_, i, a) => i === 0 || i === a.length - 1).join(' ');
   return (
     <section className="pl-voce" aria-label="Como você aparece">
       <div className="pl-voce-eu">
-        <Bolinha nome={user?.nome} foto={foto} moldura={moldura} tam={96} />
+        {/* Fantasia de Natal: o corpo inteiro, grande (nas bolinhas, só o gorro). */}
+        {ehFantasia(moldura) ? (
+          onAbrir ? (
+            <button type="button" className="fant-abrir" onClick={onAbrir} aria-label="Ver grande e compartilhar">
+              <FotoFantasia id={moldura} pessoas={fantasia} className="pl-voce-fantasia" />
+            </button>
+          ) : <FotoFantasia id={moldura} pessoas={fantasia} className="pl-voce-fantasia" />
+        ) : (
+          <Bolinha nome={user?.nome} foto={foto} moldura={moldura} tam={96} />
+        )}
         <div className="pl-voce-nome">
           <b>{nome}</b>
           <small>{cargo(user?.funcao || '')}</small>
           {titulo && <Insignia id={titulo} nome={tituloNome} />}
         </div>
         {olhando && <span className="pl-voce-tag"><Eye size={13} /> Prévia: {olhando}</span>}
+        {onAjustar && <button type="button" className="pl-btn is-sec pl-voce-ajustar" onClick={onAjustar}>Ajustar o rosto</button>}
       </div>
 
       <div className="pl-voce-onde">
@@ -102,7 +117,8 @@ function Voce({ user, foto, moldura, titulo, tituloNome, mural, olhando }) {
 // ---------------------------------------------------------------------------
 // Miniatura de cada item na vitrine
 // ---------------------------------------------------------------------------
-function Miniatura({ item, user, foto }) {
+function Miniatura({ item, user, foto, fantasia }) {
+  if (ehFantasia(item.id)) return <FotoFantasia id={item.id} pessoas={fantasia} className="pl-fant-mini" />;
   if (item.categoria === 'moldura') return <Bolinha nome={user?.nome} foto={foto} moldura={item.id} tam={64} />;
   // A frase já está no card (descrição), embaixo da insígnia.
   if (item.categoria === 'titulo') return <Insignia id={item.id} nome={item.nome} frase={false} />;
@@ -137,6 +153,18 @@ export default function Pontos() {
   const [selId, setSelId] = useState(null);
   const [ocupado, setOcupado] = useState(null);
   const [msg, setMsg] = useState(null);
+  // Fantasias de Natal: só com o tema de Natal em uso, no mês (o banco confere).
+  const fant = useFantasia(!!user?.id);
+  const [editando, setEditando] = useState(null);
+  const [vendo, setVendo] = useState(false);
+  const natalEmUso = perfil.tema === 'th-natal' && temaNoMes('th-natal');
+  // Rostos de cada fantasia (a troca de lugar só vale na dupla de elfos).
+  const pessoasDe = (id) => naOrdem(
+    id,
+    { foto: fotoUrl, rosto: fant.dados?.rosto, nome: user?.nome },
+    { foto: fant.fotoParceiro, rosto: fant.dados?.rosto_parceiro, nome: fant.dados?.parceiro_nome },
+    fant.dados?.invertido,
+  );
 
   useEffect(() => {
     // Vindo da Home, a página nascia rolada para o meio.
@@ -182,10 +210,13 @@ export default function Pontos() {
         const ligar = !emUso(perfil, it);
         await usar(it.id, ligar);
         if (ligar && it.id === 'th-halloween') setPerguntaSustos(true);
+        // Vestiu uma fantasia: já abre o ajuste da foto no boneco.
+        if (ligar && ehFantasia(it.id)) setEditando(it.id);
         setMsg({ ok: true, t: ligar ? `${it.nome} em uso.` : `${it.nome} tirado de uso.` });
       } else {
         await comprar(it.id);
         if (it.id === 'th-halloween') setPerguntaSustos(true);
+        if (ehFantasia(it.id)) setEditando(it.id);
         setMsg({ ok: true, t: it.custo > 0 ? `${it.nome} é seu (−${fmt(it.custo)} pts) e já está em uso.` : `${it.nome} em uso.` });
       }
       await recarregar();
@@ -243,7 +274,30 @@ export default function Pontos() {
         tituloNome={tituloItem?.nome}
         mural={mural}
         olhando={item && !emUso(perfil, item) && item.categoria !== 'tema' ? item.nome : null}
+        fantasia={pessoasDe(moldura)}
+        onAjustar={ehFantasia(perfil.moldura) && moldura === perfil.moldura && natalEmUso && fant.dados ? () => setEditando(perfil.moldura) : null}
+        onAbrir={ehFantasia(perfil.moldura) && moldura === perfil.moldura && natalEmUso ? () => setVendo(true) : null}
       />
+
+      {/* Quem foi colocado no colo de alguém na dupla de elfos pode sair. */}
+      {fant.dados?.no_colo_de?.length > 0 && (
+        <section className="pl-colo" aria-label="Fantasias em que você aparece">
+          {fant.dados.no_colo_de.map((p) => (
+            <div key={p.id} className="pl-colo-linha">
+              <span><b>{nomeProprio(p.nome)}</b> te colocou na dupla de elfos.</span>
+              <button type="button" className="pl-btn is-sec" onClick={async () => {
+                try {
+                  await sairDaFantasia(p.id);
+                  setMsg({ ok: true, t: `Você saiu da fantasia de ${nomeProprio(p.nome).split(' ')[0]}.` });
+                  await fant.recarregar();
+                } catch (e) {
+                  setMsg({ ok: false, t: e.message });
+                }
+              }}>Sair</button>
+            </div>
+          ))}
+        </section>
+      )}
 
       {msg && <p className={`pl-msg ${msg.ok ? 'is-ok' : 'is-erro'}`} role="status">{msg.t}</p>}
 
@@ -277,7 +331,7 @@ export default function Pontos() {
                 <article key={it.id} className={`pl-item ${selId === it.id ? 'is-sel' : ''} ${usando ? 'is-uso' : ''}`}>
                   <button type="button" className="pl-item-ver" onClick={() => setSelId(selId === it.id ? null : it.id)}
                     aria-label={`Ver ${it.nome} em você`}>
-                    <span className="pl-item-vit"><Miniatura item={it} user={user} foto={fotoUrl} /></span>
+                    <span className="pl-item-vit"><Miniatura item={it} user={user} foto={fotoUrl} fantasia={pessoasDe(it.id)} /></span>
                     <span className="pl-item-nome">{it.nome}{it.custo > 0 && <span className="pl-preco"><Star size={12} aria-hidden="true" /> {fmt(it.custo)}</span>}</span>
                     <span className="pl-item-desc">{it.descricao}</span>
                   </button>
@@ -304,6 +358,8 @@ export default function Pontos() {
                       </>
                     ) : foraDoMes ? (
                       <span className="pl-item-mes"><CalendarClock size={14} /> Chega em {NOME_MES[it.mes - 1]}</span>
+                    ) : ehFantasia(it.id) && !natalEmUso ? (
+                      <span className="pl-item-mes">Coloque o tema de Natal em uso para liberar</span>
                     ) : (
                       falta > 0 ? (
                         <span className="pl-item-mes">Faltam {fmt(falta)} pts</span>
@@ -335,6 +391,18 @@ export default function Pontos() {
             }
           }}
           onFechar={() => setPerguntaSustos(false)}
+        />
+      )}
+      {vendo && <CompartilharFantasia id={perfil.moldura} pessoas={pessoasDe(perfil.moldura)} onFechar={() => setVendo(false)} />}
+      {editando && (
+        <EditorFantasia
+          id={editando}
+          foto={fotoUrl}
+          nome={user?.nome}
+          dados={fant.dados}
+          fotoParceiro={fant.fotoParceiro}
+          onFechar={() => setEditando(null)}
+          onSalvo={fant.recarregar}
         />
       )}
       {aba === 'tema' && (

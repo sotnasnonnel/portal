@@ -56,6 +56,12 @@
 .pts-selo.is-canto { top: -24%; right: -34%; width: 46%; height: 46%; }
 /* Sobre a cabeça, como um chapéu: só a aba encosta no anel. */
 .pts-selo.is-topo { top: -50%; left: 50%; width: 70%; height: 56%; transform: translateX(-50%); }
+/* Fantasias de Natal (SeloMoldura.jsx): a roupa por cima da bolinha, que vira
+   o rosto. Aparece só o gorro, recortado da roupa em SeloMoldura.jsx. Sem anel. */
+.pts-fantasia::after { display: none !important; }
+.pts-fant { position: absolute; inset: 0; pointer-events: none; z-index: 1; transform: translateY(18%) scale(.82); transform-origin: 50% 0; }
+/* (desce o gorro até a testa e o deixa um pouco menor que no desenho) */
+.pts-fant img { position: absolute; max-width: none; border-radius: 0 !important; object-fit: fill; }
 
 /* --------------------------------------------------------------------------
    Insígnias (títulos): plaquinhas esmaltadas, como as de identificação de
@@ -326,12 +332,18 @@ html[data-pts-tema] .portal-header {
 html[data-pts-tema] .home-hero { background-color: var(--pts-page); background-image: var(--pts-home); }
 
 html[data-pts-tema="natal"] {
-  --pts-side: #0f3b2a; --pts-side-ink: #f4e7c5; --pts-side-muted: #c9d8c0; --pts-side-hover: rgba(255, 255, 255, .08); --pts-side-border: #1d4d33;
-  --pts-side-pat: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1.5px) 0 0 / 11px 11px;
-  --pts-acc: #c0392b; --pts-acc-ink: #fff;
-  --pts-top: #b3261e; --pts-top-ink: #ffffff; --pts-top-muted: #ffd9d4; --pts-top-chip: rgba(255, 255, 255, .15);
-  --pts-page: #fbf7f0;
-  --pts-home: radial-gradient(circle at 10% 0%, rgba(192, 57, 43, .12), transparent 40%), radial-gradient(circle at 90% 0%, rgba(15, 59, 42, .12), transparent 40%), #f8f2e8;
+  /* Paleta tirada das figuras desenhadas à mão (assets/natal): o azul-petróleo
+     é o fundo da arte original, e vira o menu e o céu do presépio. */
+  --nt-vermelho: #c41f26; --nt-vermelho-forte: #9e161c; --nt-vermelho-claro: #fdeceb;
+  --nt-verde: #2f8a3c; --nt-verde-forte: #1f6a2b; --nt-verde-claro: #e8f4ea;
+  --nt-ouro: #d9a21b; --nt-ouro-forte: #8a6300; --nt-ouro-claro: #fbf3dc;
+  --nt-noite: #1c464c; --nt-noite-funda: #0f2c31; --nt-creme: #f6eedd;
+  --pts-side: var(--nt-noite); --pts-side-ink: var(--nt-creme); --pts-side-muted: #b9d3d2; --pts-side-hover: rgba(255, 255, 255, .08); --pts-side-border: #2a5a60;
+  --pts-side-pat: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1.5px) 0 0 / 13px 13px;
+  --pts-acc: var(--nt-vermelho); --pts-acc-ink: #fff;
+  --pts-top: var(--nt-vermelho); --pts-top-ink: #ffffff; --pts-top-muted: #ffd9d4; --pts-top-chip: rgba(255, 255, 255, .15);
+  --pts-page: #fbf6ec;
+  --pts-home: radial-gradient(circle at 88% 0%, rgba(95, 151, 156, .18), transparent 42%), radial-gradient(circle at 6% 0%, rgba(196, 31, 38, .08), transparent 38%), #faf4e8;
 }
 
 /* Decoração dos temas sazonais: camada fixa por cima de tudo, sem clique.
@@ -361,6 +373,27 @@ html[data-pts-tema="natal"] {
   --pts-i-laco-rosa: url('../assets/pontos/laco-rosa.svg');
   --pts-i-laco-azul: url('../assets/pontos/laco-azul.svg');
   --pts-i-bigode: url('../assets/pontos/bigode.svg');
+  /* Natal: figuras desenhadas à mão (config/natalImagens.js) */
+  --nt-arvore: url('../assets/natal/arvore.webp');
+  --nt-bengala: url('../assets/natal/bengala.webp');
+  --nt-bola: url('../assets/natal/bola.webp');
+  --nt-carta: url('../assets/natal/carta.webp');
+  --nt-enfeite: url('../assets/natal/enfeite.webp');
+  --nt-estrela: url('../assets/natal/estrela.webp');
+  --nt-globo: url('../assets/natal/globo.webp');
+  --nt-gorro: url('../assets/natal/gorro.webp');
+  --nt-guirlanda: url('../assets/natal/guirlanda.webp');
+  --nt-lareira: url('../assets/natal/lareira.webp');
+  --nt-livro: url('../assets/natal/livro.webp');
+  --nt-luvas: url('../assets/natal/luvas.webp');
+  --nt-meia: url('../assets/natal/meia.webp');
+  --nt-pinheiro: url('../assets/natal/pinheiro.webp');
+  --nt-presente: url('../assets/natal/presente.webp');
+  --nt-pudim: url('../assets/natal/pudim.webp');
+  --nt-vela: url('../assets/natal/vela.webp');
+  --nt-visco: url('../assets/natal/visco.webp');
+  /* Contorno branco de adesivo em volta das figuras recortadas */
+  --nt-adesivo: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px rgba(15, 44, 49, .22));
 }
 
 .pts-deco { position: fixed; inset: 0; pointer-events: none; z-index: 900; overflow: hidden; }
@@ -369,17 +402,15 @@ html[data-pts-tema="natal"] {
    prévia): dentro dos módulos ficariam por cima do trabalho. */
 body:not(:has(.home-hero, .pl-page, .feed-page)) .pts-deco { display: none; }
 
-/* Natal: festão fino de pinheiro com pisca-pisca no alto, meias penduradas,
-   neve caindo e faixa de bengala doce embaixo */
-.pts-deco-natal .festao { position: absolute; top: -9px; left: 0; right: 0; height: 28px; background-repeat: repeat-x; background-size: 112px 28px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
-.pts-deco-natal .meia { position: absolute; top: 6px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .2)); }
-.pts-deco-natal .meia i { width: 2px; background: #7a5230; }
-.pts-deco-natal .meia img { width: 26px; height: 39px; margin-top: -1px; }
-.pts-deco-natal .bengala { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(-45deg, #c0392b 0 9px, #fff 9px 18px); box-shadow: 0 -1px 3px rgba(0, 0, 0, .15); }
-.pts-deco-natal .laco { position: absolute; top: 1px; left: 47%; width: 34px; height: 34px; transform: translateX(-50%); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+/* Natal: fio com pisca-pisca no alto e figuras desenhadas à mão penduradas,
+   neve caindo e o trenó do Noel cruzando a Home de vez em quando */
+.pts-deco-natal .fio { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #2b3a36; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.pts-deco-natal .pendurada { position: absolute; top: 2px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; filter: var(--nt-adesivo); }
+.pts-deco-natal .pendurada i { width: 1.5px; background: #2b3a36; }
+.pts-deco-natal .pendurada img { height: auto; margin-top: -1px; }
 
 /* Pisca-pisca: vermelhas e amarelas alternadas, acendendo em turnos */
-.pts-deco-natal .pisca { position: absolute; top: 9px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; gap: 22px; }
+.pts-deco-natal .pisca { position: absolute; top: 4px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; gap: 22px; }
 .pts-deco-natal .pisca i { flex: none; width: 7px; height: 10px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; position: relative; --lamp: #e53935; --lamp-luz: rgba(255, 80, 60, .85); background: var(--lamp); box-shadow: 0 0 6px 2px var(--lamp-luz); animation: pts-pisca 1.2s ease-in-out infinite; }
 .pts-deco-natal .pisca i::before { content: ""; position: absolute; top: -3px; left: 1.5px; width: 4px; height: 3px; border-radius: 1px; background: #3c4a3a; }
 .pts-deco-natal .pisca i:nth-child(even) { --lamp: #ffd23f; --lamp-luz: rgba(255, 210, 63, .9); animation-delay: -.6s; }
@@ -395,8 +426,34 @@ body:not(:has(.home-hero, .pl-page, .feed-page)) .pts-deco { display: none; }
 @keyframes pts-neve-cai { to { transform: translateY(calc(100vh + 40px)); } }
 @keyframes pts-neve-balanca { from { margin-left: -14px; } to { margin-left: 14px; } }
 
+/* Trenó do Noel: atravessa da esquerda para a direita, subindo e descendo um
+   pouco, na faixa de cima da Home. O glitter fica na camada .glitter e cada
+   brilho cai devagar e apaga. */
+.pts-deco-natal .treno { position: absolute; top: 0; left: 0; width: 320px; animation: pts-treno-x 13s linear forwards; }
+.pts-deco-natal .treno img { width: 100%; height: auto; animation: pts-treno-y 13s ease-in-out forwards; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .7)); }
+@keyframes pts-treno-x { from { transform: translateX(-360px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes pts-treno-y {
+  0% { transform: translateY(120px) rotate(-6deg); }
+  35% { transform: translateY(62px) rotate(-3deg); }
+  65% { transform: translateY(78px) rotate(-1deg); }
+  100% { transform: translateY(20px) rotate(-7deg); }
+}
+.pts-deco-natal .glitter { position: absolute; inset: 0; filter: drop-shadow(0 0 .6px rgba(28, 70, 76, .55)) drop-shadow(0 0 3px rgba(255, 255, 255, .9)); }
+.pts-deco-natal .glitter i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(28, 70, 76, .35), 0 0 5px 1px rgba(255, 255, 255, .95), 0 0 2px 1px rgba(233, 185, 73, .55); animation: pts-glitter ease-out forwards; }
+/* Estrelinha de 4 pontas. O filtro da camada dá um contorno fino, para o
+   branco aparecer no fundo creme. */
+.pts-deco-natal .glitter i.estrela { border-radius: 0; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); scale: 2.6; box-shadow: none; }
+@keyframes pts-glitter {
+  0% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: -10px 34px; }
+}
+/* O trenó é da Home: no feed e na lojinha ficam só o fio e a neve. */
+body:not(:has(.home-hero)) .pts-deco-natal :is(.treno, .glitter) { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .pts-deco-natal .floco { display: none; }
+  .pts-deco-natal .floco,
+  .pts-deco-natal .treno,
+  .pts-deco-natal .glitter { display: none; }
   .pts-deco-natal .pisca i { animation: none; }
 }
 
@@ -404,17 +461,14 @@ body:not(:has(.home-hero, .pl-page, .feed-page)) .pts-deco { display: none; }
    laço e varal cairiam em cima deles; fica só o festão (mais fino) e a faixa
    de baixo. */
 @media (max-width: 640px) {
-  .pts-deco-natal .festao { top: -8px; height: 22px; background-size: 88px 22px; }
-  .pts-deco-natal .pisca { top: 6px; gap: 18px; }
+  .pts-deco-natal .pisca { top: 3px; gap: 18px; }
   .pts-deco-natal .pisca i { width: 5px; height: 8px; }
   .pts-deco-natal .pisca i::before { left: .5px; }
-  .pts-deco-natal .meia,
-  .pts-deco-natal .laco,
+  .pts-deco-natal .pendurada,
   .pts-deco-campanha .pendurado { display: none; }
-  .pts-deco-natal .bengala,
+  .pts-deco-natal .treno { width: 190px; }
   .pts-deco-campanha .faixa { height: 6px; }
 }
-
 
 /* --------------------------------------------------------------------------
    Temas sazonais nas telas: Home (módulos, aniversários, tempo de casa,
@@ -422,29 +476,110 @@ body:not(:has(.home-hero, .pl-page, .feed-page)) .pts-deco { display: none; }
    Enfeite = ::after/::before com uma das imagens acima, sem animação.
    -------------------------------------------------------------------------- */
 
-/* Foguete do "Olá" vira a dupla da época */
-html[data-pts-tema="natal"] .home-foguete{ font-size: 0; display: inline-flex; gap: 4px; vertical-align: -6px; }
+/* Natal: as figuras desenhadas à mão viram adesivos (contorno branco, um
+   pouco tortos) nos cantos dos cards. Paleta em html[data-pts-tema="natal"]. */
+
+/* Foguete do "Olá" vira a árvore e o presente */
+html[data-pts-tema="natal"] .home-foguete{ font-size: 0; display: inline-flex; align-items: flex-end; gap: 2px; vertical-align: -8px; }
 html[data-pts-tema="natal"] .home-foguete::before,
-html[data-pts-tema="natal"] .home-foguete::after{ content: ""; width: 44px; height: 44px; background: center / contain no-repeat; }
-html[data-pts-tema="natal"] .home-foguete::before { background-image: var(--pts-i-arvore); }
-html[data-pts-tema="natal"] .home-foguete::after { background-image: var(--pts-i-noel); }
+html[data-pts-tema="natal"] .home-foguete::after{ content: ""; background: center bottom / contain no-repeat; filter: var(--nt-adesivo); }
+html[data-pts-tema="natal"] .home-foguete::before { width: 34px; height: 48px; background-image: var(--nt-arvore); transform: rotate(-4deg); }
+html[data-pts-tema="natal"] .home-foguete::after { width: 34px; height: 40px; background-image: var(--nt-presente); transform: rotate(6deg); }
 @media (max-width: 640px) {
-  html[data-pts-tema="natal"] .home-foguete::before,
-  html[data-pts-tema="natal"] .home-foguete::after { width: 30px; height: 30px; }
-  html[data-pts-tema="natal"] .home-foguete { vertical-align: -4px; }
+  html[data-pts-tema="natal"] .home-foguete::before { width: 24px; height: 34px; }
+  html[data-pts-tema="natal"] .home-foguete::after { width: 24px; height: 28px; }
+  html[data-pts-tema="natal"] .home-foguete { vertical-align: -5px; }
 }
 
-/* Cards de módulo */
-html[data-pts-tema="natal"] .home-card{ position: relative; overflow: visible; }
-/* Cards em vermelho, verde e dourado, alternados */
-html[data-pts-tema="natal"] .home-card:nth-child(3n+1) { --n-cor: #c0392b; --n-fundo: #fdecea; --n-forte: #a8281d; }
-html[data-pts-tema="natal"] .home-card:nth-child(3n+2) { --n-cor: #1d6b45; --n-fundo: #e6f4ec; --n-forte: #14513a; }
-html[data-pts-tema="natal"] .home-card:nth-child(3n+3) { --n-cor: #c9971f; --n-fundo: #fbf3dc; --n-forte: #8a6300; }
+/* Cards de módulo: vermelho, verde e dourado alternados, cada um com uma
+   figura colada no canto. */
+html[data-pts-tema="natal"] .home-card { position: relative; overflow: visible; }
+html[data-pts-tema="natal"] .home-card:nth-child(3n+1) { --n-cor: var(--nt-vermelho); --n-fundo: var(--nt-vermelho-claro); --n-forte: var(--nt-vermelho-forte); }
+html[data-pts-tema="natal"] .home-card:nth-child(3n+2) { --n-cor: var(--nt-verde); --n-fundo: var(--nt-verde-claro); --n-forte: var(--nt-verde-forte); }
+html[data-pts-tema="natal"] .home-card:nth-child(3n+3) { --n-cor: var(--nt-ouro); --n-fundo: var(--nt-ouro-claro); --n-forte: var(--nt-ouro-forte); }
 html[data-pts-tema="natal"] .home-card { background: linear-gradient(180deg, var(--n-fundo), #fff 70%); border: 2px solid var(--n-cor); }
 html[data-pts-tema="natal"] .home-card h3 { color: var(--n-forte); }
 html[data-pts-tema="natal"] .home-card .home-card-cta { color: var(--n-forte); }
 html[data-pts-tema="natal"] .home-card-icon { background: var(--n-cor) !important; color: #fff !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
-html[data-pts-tema="natal"] .home-card:hover { box-shadow: 0 8px 20px rgba(15, 59, 42, .2); }
+html[data-pts-tema="natal"] .home-card:hover { box-shadow: 0 8px 20px rgba(15, 44, 49, .18); }
+html[data-pts-tema="natal"] .home-card::after {
+  content: "";
+  position: absolute;
+  top: -16px;
+  right: -10px;
+  width: 52px;
+  height: 52px;
+  background: var(--n-fig) center / contain no-repeat;
+  filter: var(--nt-adesivo);
+  transform: rotate(var(--n-giro, 8deg));
+  transition: transform .2s ease;
+  pointer-events: none;
+}
+html[data-pts-tema="natal"] .home-card:hover::after { transform: rotate(0deg) scale(1.08); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+1) { --n-fig: var(--nt-meia); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+2) { --n-fig: var(--nt-presente); --n-giro: -6deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+3) { --n-fig: var(--nt-bengala); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+4) { --n-fig: var(--nt-globo); --n-giro: -5deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+5) { --n-fig: var(--nt-gorro); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+6) { --n-fig: var(--nt-luvas); --n-giro: -8deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+7) { --n-fig: var(--nt-vela); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+8) { --n-fig: var(--nt-pudim); --n-giro: -4deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+9) { --n-fig: var(--nt-guirlanda); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+10) { --n-fig: var(--nt-livro); --n-giro: -7deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+11) { --n-fig: var(--nt-visco); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+12) { --n-fig: var(--nt-pinheiro); --n-giro: -5deg; }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+13) { --n-fig: var(--nt-carta); }
+html[data-pts-tema="natal"] .home-card:nth-child(14n+14) { --n-fig: var(--nt-lareira); --n-giro: -4deg; }
+@media (max-width: 640px) {
+  html[data-pts-tema="natal"] .home-card::after { top: -12px; right: -6px; width: 38px; height: 38px; }
+}
+
+/* Presépio (Home.jsx): só a figura recortada, no fim do "Olá", ao lado da
+   árvore e do presente. */
+.home-presepio {
+  display: inline-block;
+  height: 56px;
+  width: auto;
+  margin-left: 8px;
+  vertical-align: -12px;
+  filter: drop-shadow(0 4px 6px rgba(15, 44, 49, .22));
+}
+@media (max-width: 640px) {
+  .home-presepio { height: 38px; margin-left: 4px; vertical-align: -8px; }
+}
+
+/* Fantasia de Natal (pages/Home/CardFantasia.jsx): a pessoa fantasiada, no
+   alto da coluna da direita, com a mesma moldura dos outros cards de Natal
+   (borda verde e faixa listrada em cima). */
+.home-fantasia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 16px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--nt-verde, #2f8a3c);
+  background: #fdf1ef;
+  overflow: hidden;
+}
+.home-fantasia::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: repeating-linear-gradient(-45deg, var(--nt-vermelho, #c41f26) 0 9px, #fff 9px 18px);
+}
+.home-fantasia-foto.fantasia { width: auto; height: 230px; max-width: 100%; filter: drop-shadow(0 6px 8px rgba(15, 44, 49, .18)); }
+.home-fantasia-acoes { display: flex; gap: 8px; }
+.home-fantasia-convite { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.home-fantasia-convite b { color: var(--ink); font-size: var(--font-size-lg); }
+.home-fantasia-convite span { margin-bottom: 8px; color: var(--ink-soft); font-size: var(--font-size-sm); }
+@media (max-width: 900px) {
+  .home-fantasia-foto.fantasia { height: 200px; }
+}
 
 /* Aniversários, tempo de casa e próximo aniversário (coluna da direita) */
 html[data-pts-tema="natal"] .home-rail-card,
@@ -455,12 +590,14 @@ html[data-pts-tema="natal"] .home-prox::after{
   position: absolute;
   top: 12px;
   right: 12px;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   background: center / contain no-repeat;
+  filter: var(--nt-adesivo);
+  transform: rotate(8deg);
 }
 html[data-pts-tema="natal"] .home-rail-card,
-html[data-pts-tema="natal"] .home-prox { border: 2px solid #1d6b45; padding-top: 22px; }
+html[data-pts-tema="natal"] .home-prox { border: 2px solid var(--nt-verde); padding-top: 22px; }
 html[data-pts-tema="natal"] .home-rail-card::before,
 html[data-pts-tema="natal"] .home-prox::before {
   content: "";
@@ -469,12 +606,12 @@ html[data-pts-tema="natal"] .home-prox::before {
   left: 0;
   right: 0;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, #c0392b 0 9px, #fff 9px 18px);
+  background: repeating-linear-gradient(-45deg, var(--nt-vermelho) 0 9px, #fff 9px 18px);
 }
-html[data-pts-tema="natal"] .home-rail-card[aria-label^="Aniversários"]::after { background-image: var(--pts-i-bolo); }
-html[data-pts-tema="natal"] .home-rail-card[aria-label^="Tempo de casa"]::after { background-image: var(--pts-i-medalha); }
-html[data-pts-tema="natal"] .home-prox::after { background-image: var(--pts-i-noel); }
-html[data-pts-tema="natal"] .home-rail-card h2 svg { color: #c0392b; }
+html[data-pts-tema="natal"] .home-rail-card[aria-label^="Aniversários"]::after { background-image: var(--nt-pudim); }
+html[data-pts-tema="natal"] .home-rail-card[aria-label^="Tempo de casa"]::after { background-image: var(--nt-estrela); }
+html[data-pts-tema="natal"] .home-prox::after { background-image: var(--nt-presente); }
+html[data-pts-tema="natal"] .home-rail-card h2 svg { color: var(--nt-vermelho); }
 html[data-pts-tema="natal"] .home-prox { background: #fdf1ef; }
 
 /* Card de quem faz aniversário hoje */
@@ -482,12 +619,12 @@ html[data-pts-tema="natal"] .home-festa {
   background:
     radial-gradient(circle at 15% 20%, rgba(255, 255, 255, .5) 0 2px, transparent 3px) 0 0 / 46px 46px,
     radial-gradient(circle at 70% 60%, rgba(255, 255, 255, .35) 0 1.5px, transparent 2.5px) 0 0 / 34px 34px,
-    linear-gradient(160deg, #0f3b2a, #1d6b45);
-  border-top: 6px solid #c0392b;
+    linear-gradient(160deg, var(--nt-noite-funda), var(--nt-noite));
+  border-top: 6px solid var(--nt-vermelho);
 }
 
 /* Popups da Home (escolha de área de cada módulo, Soluções Integradas) */
-html[data-pts-tema="natal"] .solmodal { border: 3px solid #1d6b45; }
+html[data-pts-tema="natal"] .solmodal { border: 3px solid var(--nt-noite); }
 html[data-pts-tema="natal"] .solmodal-head {
   position: relative;
   padding-bottom: 28px;
@@ -495,7 +632,7 @@ html[data-pts-tema="natal"] .solmodal-head {
   background:
     radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .45) 0 1.5px, transparent 2.5px) 0 0 / 38px 38px,
     radial-gradient(circle at 70% 70%, rgba(255, 255, 255, .3) 0 1px, transparent 2px) 0 0 / 26px 26px,
-    linear-gradient(135deg, #0f3b2a, #1d6b45);
+    linear-gradient(135deg, var(--nt-noite-funda), var(--nt-noite));
 }
 html[data-pts-tema="natal"] .solmodal-head::after {
   content: "";
@@ -504,58 +641,58 @@ html[data-pts-tema="natal"] .solmodal-head::after {
   right: 0;
   bottom: 0;
   height: 8px;
-  background: repeating-linear-gradient(-45deg, #c0392b 0 9px, #fff 9px 18px);
+  background: repeating-linear-gradient(-45deg, var(--nt-vermelho) 0 9px, #fff 9px 18px);
 }
 html[data-pts-tema="natal"] .solmodal-head::before {
   content: "";
   position: absolute;
-  top: -6px;
+  top: -4px;
   left: 50%;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   transform: translateX(-50%);
-  background: var(--pts-i-fita) center / contain no-repeat;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3));
+  background: var(--nt-guirlanda) center / contain no-repeat;
+  filter: var(--nt-adesivo);
 }
-/* No celular o título ocupa a largura toda e o laço cairia em cima dele. */
+/* No celular o título ocupa a largura toda e a guirlanda cairia em cima dele. */
 @media (max-width: 640px) {
   html[data-pts-tema="natal"] .solmodal-head::before { display: none; }
 }
 html[data-pts-tema="natal"] .solmodal-head-txt h2 { color: #fff; }
-html[data-pts-tema="natal"] .solmodal-head-txt p { color: #cfe8d9; }
-html[data-pts-tema="natal"] .solmodal-head-icon { background: #c0392b; color: #fff; }
+html[data-pts-tema="natal"] .solmodal-head-txt p { color: #cfe3e1; }
+html[data-pts-tema="natal"] .solmodal-head-icon { background: var(--nt-vermelho); color: #fff; }
 html[data-pts-tema="natal"] .solmodal-close { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .35); color: #fff; }
-html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+1) { --n-cor: #c0392b; --n-fundo: #fdecea; --n-forte: #a8281d; }
-html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+2) { --n-cor: #1d6b45; --n-fundo: #e6f4ec; --n-forte: #14513a; }
-html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+3) { --n-cor: #c9971f; --n-fundo: #fbf3dc; --n-forte: #8a6300; }
+html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+1) { --n-cor: var(--nt-vermelho); --n-fundo: var(--nt-vermelho-claro); --n-forte: var(--nt-vermelho-forte); }
+html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+2) { --n-cor: var(--nt-verde); --n-fundo: var(--nt-verde-claro); --n-forte: var(--nt-verde-forte); }
+html[data-pts-tema="natal"] .progmodal-card:nth-child(3n+3) { --n-cor: var(--nt-ouro); --n-fundo: var(--nt-ouro-claro); --n-forte: var(--nt-ouro-forte); }
 html[data-pts-tema="natal"] .progmodal-card { border: 2px solid var(--n-cor); background: linear-gradient(180deg, var(--n-fundo), #fff 75%); }
-html[data-pts-tema="natal"] .progmodal-card:hover { border-color: var(--n-cor); box-shadow: 0 10px 26px rgba(15, 59, 42, .18); }
+html[data-pts-tema="natal"] .progmodal-card:hover { border-color: var(--n-cor); box-shadow: 0 10px 26px rgba(15, 44, 49, .18); }
 html[data-pts-tema="natal"] .progmodal-card-icon { background: var(--n-cor) !important; color: #fff !important; }
 html[data-pts-tema="natal"] .progmodal-card strong,
 html[data-pts-tema="natal"] .progmodal-card-cta { color: var(--n-forte) !important; }
-html[data-pts-tema="natal"] .solmodal-destaque { border-color: #1d6b45; background: #e6f4ec; }
-html[data-pts-tema="natal"] .solmodal-destaque::before { background: repeating-linear-gradient(-45deg, #c0392b 0 6px, #fff 6px 12px); width: 6px; }
-html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+1) .solmodal-item-icon { background: #fdecea; color: #c0392b; }
-html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+2) .solmodal-item-icon { background: #e6f4ec; color: #1d6b45; }
-html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+3) .solmodal-item-icon { background: #fbf3dc; color: #8a6300; }
-html[data-pts-tema="natal"] a.solmodal-item:hover { border-color: #c0392b; background: #fffaf9; }
+html[data-pts-tema="natal"] .solmodal-destaque { border-color: var(--nt-verde); background: var(--nt-verde-claro); }
+html[data-pts-tema="natal"] .solmodal-destaque::before { background: repeating-linear-gradient(-45deg, var(--nt-vermelho) 0 6px, #fff 6px 12px); width: 6px; }
+html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+1) .solmodal-item-icon { background: var(--nt-vermelho-claro); color: var(--nt-vermelho); }
+html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+2) .solmodal-item-icon { background: var(--nt-verde-claro); color: var(--nt-verde); }
+html[data-pts-tema="natal"] .solmodal-lista > :nth-child(3n+3) .solmodal-item-icon { background: var(--nt-ouro-claro); color: var(--nt-ouro-forte); }
+html[data-pts-tema="natal"] a.solmodal-item:hover { border-color: var(--nt-vermelho); background: #fffaf9; }
 
 /* Menu lateral e barra do topo dos módulos */
 html[data-pts-tema="natal"] .modSb a.modSb-link.is-active,
 html[data-pts-tema="natal"] .modSb button.modSb-link.is-active {
-  background: repeating-linear-gradient(-45deg, #c0392b 0 10px, #a8281d 10px 20px);
+  background: repeating-linear-gradient(-45deg, var(--nt-vermelho) 0 10px, var(--nt-vermelho-forte) 10px 20px);
 }
 
 html[data-pts-tema="natal"] .portal-header-greeting .name::before{
   content: "";
   display: inline-block;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 26px;
   margin-right: 8px;
-  vertical-align: -5px;
-  background: center / contain no-repeat;
+  vertical-align: -6px;
+  background: var(--nt-pinheiro) center / contain no-repeat;
+  filter: var(--nt-adesivo);
 }
-html[data-pts-tema="natal"] .portal-header-greeting .name::before { background-image: var(--pts-i-arvore); }
 
 /* --------------------------------------------------------------------------
    Outubro Rosa e Novembro Azul: mesmos enfeites, cada um na sua cor. As
@@ -1068,3 +1205,28 @@ html[data-pts-tema] .feed-mencoes-txt b mark { color: var(--t-acc); }
 html[data-pts-tema] .feed-mencoes-lista button.is-todos .feed-mencoes-av { background: var(--t-acc); color: var(--t-acc-ink); }
 html[data-pts-tema="halloween"] .feed-page .feed-mencoes-lista :is(.feed-mencoes-cab, .feed-mencoes-dica) { background: #120e16; border-color: var(--h-borda); }
 html[data-pts-tema="halloween"] .feed-page .feed-modal .feed-mencoes-lista :is(.feed-mencoes-cab, .feed-mencoes-dica) { background: #f8fafc; border-color: #e2e8f0; }
+
+/* Bolinha com fantasia de Natal de outra pessoa: clicar abre a fantasia dela. */
+.pts-fant-abrir { position: absolute; inset: 0; z-index: 3; border-radius: 50%; cursor: zoom-in; }
+.pts-fant-abrir:focus-visible { outline: 2px solid var(--nt-verde, #2f8a3c); outline-offset: 2px; }
+.home-fantasia-galera { margin-top: 2px; padding: 4px 8px; border: 0; background: none; color: var(--nt-verde, #2f8a3c); font: inherit; font-size: var(--font-size-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Card sem fantasia: em branco, para clicar e escolher. */
+.home-fantasia-vazia { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 8px 8px 4px; border: 0; background: none; font: inherit; text-align: center; cursor: pointer; }
+.home-fantasia-vazia-moldura { display: grid; place-items: center; width: 150px; height: 190px; margin-bottom: 6px; border: 2px dashed #8fbf96; border-radius: 75px 75px 18px 18px; background: #fff; color: var(--nt-verde, #2f8a3c); transition: border-color .15s, transform .15s; }
+.home-fantasia-vazia:hover .home-fantasia-vazia-moldura, .home-fantasia-vazia:focus-visible .home-fantasia-vazia-moldura { border-color: var(--nt-verde, #2f8a3c); transform: translateY(-2px); }
+.home-fantasia-vazia b { color: var(--ink); font-size: var(--font-size-lg); }
+.home-fantasia-vazia > span:last-child { color: var(--ink-soft); font-size: var(--font-size-sm); }
+.home-fantasia-galera { display: inline-flex; align-items: center; gap: 5px; }
+@media (prefers-reduced-motion: reduce) { .home-fantasia-vazia-moldura { transition: none; } }
+
+/* Grinch do canto (GrinchCanto.jsx): folha de 38 quadros de 100×179. */
+.pts-grinch {
+  position: fixed; right: 0; bottom: 0; z-index: 900;
+  padding: 0; border: 0; background-color: transparent; background-repeat: no-repeat;
+  cursor: pointer; transform-origin: bottom right; transition: transform .45s ease-in, opacity .45s ease-in;
+}
+.pts-grinch:focus-visible { outline: 2px solid var(--nt-verde, #2f8a3c); outline-offset: -4px; }
+.pts-grinch.is-saindo { transform: translateY(105%); opacity: 0; }
+@media (max-width: 640px) { .pts-grinch { transform: scale(.62); } .pts-grinch.is-saindo { transform: scale(.62) translateY(105%); } }
+@media print { .pts-grinch { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pts-grinch { transition: none; } }

@@ -37,6 +37,7 @@ const MODULO_LABEL = {
   estoque: 'Estoque',
   mobilizacao: 'Mobilização',
   feed: 'Feed',
+  pontos: 'Personalização',
   mensagens: 'Mensagens',
 };
 

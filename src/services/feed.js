@@ -412,3 +412,15 @@ export function diretorioDoFeed() {
   }
   return diretorio;
 }
+
+/**
+ * Fotos para as fantasias de Natal dos outros: { [colaborador_id]: url }. A
+ * Edge Function só devolve quem está fantasiado e quem está no colo de alguém
+ * (RPC pontos_fantasia_rostos). Falha vira {} — entram as iniciais.
+ */
+export async function fotosDasFantasias(ids = []) {
+  if (!ids.length) return {};
+  const { data, error } = await supabase.functions.invoke('fotos-aniversariantes', { body: { fantasias: ids } });
+  if (error) return {};
+  return data?.fotos || {};
+}

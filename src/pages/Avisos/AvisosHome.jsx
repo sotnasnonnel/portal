@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { ROTA_AVISOS, semMarcas, recentesParaHome } from '../../config/avisos';
@@ -23,6 +23,8 @@ export default function AvisosHome() {
   const [links, setLinks] = useState({});
   const [atual, setAtual] = useState(0);
   const [parado, setParado] = useState(false);
+  const toque = useRef(null); // onde o dedo encostou (arrastar no celular)
+  const arrastou = useRef(false);
 
   useEffect(() => {
     let vivo = true;
@@ -55,6 +57,33 @@ export default function AvisosHome() {
   const a = avisos[atual];
   const ir = (d) => setAtual((i) => (i + d + total) % total);
 
+  // Celular: arrastar o dedo para o lado troca o aviso. Arrastou, o toque não
+  // abre o aviso (o clique que vem depois é cancelado).
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    toque.current = { x: t.clientX, y: t.clientY };
+    arrastou.current = false;
+    setParado(true);
+  };
+  const onTouchEnd = (e) => {
+    const ini = toque.current;
+    toque.current = null;
+    setParado(false);
+    if (!ini || total < 2) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - ini.x;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - ini.y)) {
+      arrastou.current = true;
+      ir(dx < 0 ? 1 : -1);
+    }
+  };
+  const onClickCapture = (e) => {
+    if (arrastou.current) {
+      e.preventDefault();
+      arrastou.current = false;
+    }
+  };
+
   return (
     <section className="home-avisos" aria-label="Avisos">
       <div className="home-avisos-cab">
@@ -72,7 +101,15 @@ export default function AvisosHome() {
         </div>
       ) : (
         <>
-          <div className="home-avisos-palco" onMouseEnter={() => setParado(true)} onMouseLeave={() => setParado(false)}>
+          <div
+            className="home-avisos-palco"
+            onMouseEnter={() => setParado(true)}
+            onMouseLeave={() => setParado(false)}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            onTouchCancel={() => { toque.current = null; setParado(false); }}
+            onClickCapture={onClickCapture}
+          >
             {/* Cartão compacto: o banner pequeno ao lado da manchete. Na largura
                 toda da Home ele passava de 500px de altura e empurrava os módulos. */}
             <Link to={`${ROTA_AVISOS}/${a.id}`} className="home-avisos-slide">
@@ -85,7 +122,8 @@ export default function AvisosHome() {
             </Link>
           </div>
           {/* Setas embaixo, junto dos pontos: em cima do banner pequeno elas
-              cobriam o quadrado do PHD. */}
+              cobriam o quadrado do PHD. No celular as setas saem: troca com o
+              dedo, e os pontos mostram que há mais de um. */}
           {total > 1 && (
             <div className="home-avisos-pontos">
               <button type="button" className="home-avisos-seta" onClick={() => ir(-1)} aria-label="Aviso anterior"><ChevronLeft size={16} /></button>

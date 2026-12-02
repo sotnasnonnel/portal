@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext';
 import { meuResumo, registrarAcesso } from '../services/pontos';
 import { chaveTema, diaDeSustos, temaNoMes } from '../config/pontos';
 import DecoTema from '../components/Pontos/DecoTema';
+import FantasiaAberta from '../components/Pontos/GaleriaFantasias';
 import GanhoPontos from '../components/Pontos/GanhoPontos';
 import SustosHalloween from '../components/Pontos/SustosHalloween';
 
@@ -98,14 +99,18 @@ export function PontosProvider({ children }) {
     sequencia: meu?.sequencia ?? 0,
     recarregar,
     setPreviaTema,
+    // Tema aplicado agora ("natal"...), já contando a prévia da lojinha.
+    tema,
     // Botão de teste dos sustos (super admin): solta um agora.
     testarSusto: () => setSustoTeste(Date.now()),
-  }), [meu, visivel, recarregar]);
+  }), [meu, visivel, recarregar, tema]);
 
   return (
     <PontosContext.Provider value={value}>
       {children}
       <DecoTema tema={tema} />
+      {/* A fantasia de Natal de qualquer pessoa, aberta pela bolinha dela (qualquer tema). */}
+      <FantasiaAberta />
       {/* Sustos: na temporada (20 a 30 de outubro, ver diaDeSustos), com o
           Halloween valendo de verdade (não na prévia) e para quem disse "sim". */}
       {meuTema === 'th-halloween' && previaTema === undefined && resumo?.perfil?.sustos && diaDeSustos() && <SustosHalloween />}

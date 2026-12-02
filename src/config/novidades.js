@@ -1,6 +1,7 @@
 import {
   Aperture, AtSign, Award, BellRing, Cake, ClipboardCheck, FileSignature, Fingerprint, HardHat, Heart, ImagePlus, Laptop, Laugh,
   LayoutDashboard, Link2, MessageCircle, MessageSquareHeart, MonitorSmartphone, Newspaper, Palette, Paperclip, Replace, Ruler, Smile, Star, Type,
+  Bot, ExternalLink, Gift, Search, Share2, Snowflake, TreePine, UsersRound,
 } from 'lucide-react';
 import { COMO_GANHAR } from './pontos.js';
 
@@ -47,6 +48,66 @@ const PONTOS_POST = COMO_GANHAR.find((g) => g.o === 'Postar no feed')?.p;
  * Serve para a novidade que só se entende vendo onde clicar.
  */
 export const NOVIDADES = [
+  {
+    // Busca da Home (pages/Home/BuscaPortal.jsx) e o Natal: tema (DecoTema),
+    // fantasias com o rosto, galeria, curtidas e comentários
+    // (supabase_migration_pontos_fantasias.sql — o passo 7 liga na loja).
+    id: '2026-12-02-natal-busca',
+    data: '2026-12-02',
+    itens: [
+      {
+        icon: Search,
+        modulo: 'Home',
+        marca: 'Novidade',
+        titulo: 'Buscar no portal',
+        texto: 'Na Home, digite o nome de qualquer tela, chamado ou ferramenta e vá direto; a tecla / já começa a busca.',
+        opcoes: [
+          { icon: LayoutDashboard, label: 'Telas' },
+          { icon: ClipboardCheck, label: 'Chamados' },
+          { icon: ExternalLink, label: 'Ferramentas' },
+        ],
+      },
+      {
+        icon: TreePine,
+        modulo: 'Personalização',
+        marca: 'Novidade',
+        titulo: 'Tema de Natal',
+        texto: 'Neve, pisca-pisca, presépio e o trenó do Noel cruzando a Home; escolha em Personalização › Temas.',
+      },
+      {
+        icon: Gift,
+        modulo: 'Personalização',
+        marca: 'Novidade',
+        titulo: 'Fantasias de Natal com o seu rosto',
+        texto: 'Com o tema de Natal, toque no card da Home, escolha a fantasia e encaixe a sua foto; é grátis.',
+        opcoes: [
+          { icon: Snowflake, label: 'Elfo e elfa' },
+          { icon: Gift, label: 'Papai Noel' },
+          { icon: TreePine, label: 'Grinch' },
+          { icon: UsersRound, label: 'Dupla de elfos' },
+        ],
+      },
+      {
+        icon: Bot,
+        modulo: 'Personalização',
+        titulo: 'Dupla de elfos',
+        texto: 'Carregue um colega (ele é avisado e pode sair) ou o logo da PHD, do Claude, do ChatGPT ou do Gemini.',
+      },
+      {
+        icon: Heart,
+        modulo: 'Personalização',
+        marca: 'Novidade',
+        titulo: 'Curta e comente as fantasias',
+        texto: 'Clique na bolinha de quem está fantasiado, ou em "Ver as fantasias da galera", para curtir e comentar.',
+      },
+      {
+        icon: Share2,
+        modulo: 'Personalização',
+        titulo: 'Compartilhe a sua',
+        texto: 'Poste a sua fantasia no feed ou mande no WhatsApp, já com uma mensagem de Natal.',
+      },
+    ],
+  },
   {
     // Módulo TI (config/ti.js) aberto a todos, e o termo de responsabilidade
     // aceito no portal (supabase_migration_ti_termo_aceite.sql; lembrete diário

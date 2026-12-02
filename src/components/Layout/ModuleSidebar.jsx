@@ -4,6 +4,7 @@ import { ChevronDown, ChevronsLeft, ChevronsRight, Home, Lock, LogOut } from 'lu
 import { useAuth } from '../../contexts/AuthContext';
 import AvatarUsuario from '../UI/AvatarUsuario';
 import Insignia from '../Pontos/Insignia';
+import FantasiaNoMenu from '../Pontos/FantasiaNoMenu';
 import { usePontos } from '../../contexts/PontosContext';
 import { NOME_TITULO } from '../../config/pontos';
 import './ModuleSidebar.css';
@@ -193,6 +194,8 @@ export default function ModuleSidebar({
               </div>
             );
           })}
+          {/* Tema de Natal: a fantasia inteira no espaço que sobra embaixo. */}
+          <FantasiaNoMenu />
         </nav>
 
         <div className="modSb-footer">

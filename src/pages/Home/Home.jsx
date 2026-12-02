@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MountainSnow, MessageCircleHeart } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
+import { NATAL } from '../../config/natalImagens';
+import CardFantasia from './CardFantasia';
 import { novidadesDoFeed } from '../../services/feed';
 import { veFeed } from '../../config/feed';
 import Insignia from '../../components/Pontos/Insignia';
@@ -46,6 +48,7 @@ import { avisoTermoJaVisto, marcarAvisoTermoVisto, meusEquipamentosSemTermo } fr
 import SinoNotificacoes from '../../components/Notificacoes/SinoNotificacoes';
 import AtalhoAprovacoes from '../../modules/aprovacoes/AtalhoAprovacoes';
 import AvatarUsuario from '../../components/UI/AvatarUsuario';
+import { abrirFantasia } from '../../components/Pontos/abrirFantasia';
 import { nomeCurto } from '../../utils/formatters';
 import './Home.css';
 
@@ -60,7 +63,15 @@ const hojePorExtenso = () => {
 export default function Home() {
   const { user, modules, logout, marcarNovidadesVistas } = useAuth();
   const saudacao = nomeProprio(nomeCurto(user?.nome));
-  const { perfil, saldo } = usePontos();
+  const { perfil, saldo, tema } = usePontos();
+  // Aviso do sino de curtida ou comentário: /home?fantasia=<id> abre a fantasia.
+  const [params, setParams] = useSearchParams();
+  const fantasiaPedida = params.get('fantasia');
+  useEffect(() => {
+    if (!fantasiaPedida) return;
+    abrirFantasia(fantasiaPedida);
+    setParams((p) => { p.delete('fantasia'); return p; }, { replace: true });
+  }, [fantasiaPedida, setParams]);
   const { iniciar } = useTour();
   const [novosNoFeed, setNovosNoFeed] = useState(0);
   useEffect(() => {
@@ -370,7 +381,9 @@ export default function Home() {
             Fale conosco
           </button>
           )}
-          <AvatarUsuario className="home-avatar" iniciais={iniciais(user?.nome)} title={user?.nome} />
+          {/* Tema de Natal: ao lado do Sair, sempre a moldura de Natal, seja qual for a escolhida. */}
+          <AvatarUsuario className="home-avatar" iniciais={iniciais(user?.nome)} title={user?.nome}
+            molduraFixa={tema === 'natal' ? 'm-natal' : null} />
           <button type="button" className="home-logout" onClick={logout}>
             <LogOut size={16} />
             Sair
@@ -383,7 +396,10 @@ export default function Home() {
           <DestaqueDoDia />
           <div className="home-ola">
             <div>
-              <h1>{saudacao ? `Olá, ${saudacao}!` : 'Olá!'} <span className="home-foguete" aria-hidden="true">🚀</span></h1>
+              <h1>{saudacao ? `Olá, ${saudacao}!` : 'Olá!'} <span className="home-foguete" aria-hidden="true">🚀</span>
+                {/* Tema de Natal: o presépio ao lado da árvore e do presente (styles/pontos.css). */}
+                {tema === 'natal' && <img className="home-presepio" src={NATAL.presepio} alt="" aria-hidden="true" />}
+              </h1>
               <p className="home-sub">{hojePorExtenso()}</p>
               {/* O título (insígnia) que a pessoa usa, abaixo da saudação. */}
               {perfil?.titulo && (
@@ -462,6 +478,8 @@ export default function Home() {
         </div>
 
         <aside className="home-rail" aria-label="Pessoas">
+          {/* Tema de Natal: a pessoa fantasiada, grande (pages/Home/CardFantasia.jsx). */}
+          {tema === 'natal' && <CardFantasia />}
           <AniversariantesMes />
         </aside>
       </main>

@@ -15,9 +15,9 @@ export function AvatarFeed({ id, nome, moldura, className = '' }) {
   const [falhou, setFalhou] = useState(null);
   const mostrar = foto && falhou !== foto;
   return (
-    <span className={`feed-av ${className} ${classeMoldura(moldura)}`} aria-hidden="true">
+    <span className={`feed-av ${className} ${classeMoldura(moldura)}`}>
       {mostrar ? <img src={foto} alt="" onError={() => setFalhou(foto)} /> : iniciais(nome)}
-      <SeloMoldura moldura={moldura} />
+      <SeloMoldura moldura={moldura} pessoaId={id} nome={nomeProprio(nome)} />
     </span>
   );
 }
