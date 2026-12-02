@@ -573,7 +573,7 @@ export default function AppRoutes() {
 
           {/* Mensagens de reconhecimento entre colegas ("o resultado é você"). */}
           <Route
-            path={ROTA_MENSAGENS}
+            path={`${ROTA_MENSAGENS}/*`}
             element={<ProtectedRoute><MensagensRoute><LazyPage><Mensagens /></LazyPage></MensagensRoute></ProtectedRoute>}
           />
 

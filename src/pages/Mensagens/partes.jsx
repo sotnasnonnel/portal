@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Award, HandHeart, PartyPopper, Rocket } from 'lucide-react';
-import { tipoMensagem } from '../../config/mensagens';
+import {
+  AlertCircle, Award, Check, CheckCheck, HandHeart, Heart, Loader2, PartyPopper, RefreshCw, Rocket,
+} from 'lucide-react';
+import { situacaoEnviada } from '../../config/mensagens';
 import { iniciais } from '../../utils/pessoas';
 import { useFotoFeed } from '../Feed/fotosFeedCtx';
 
-// Peças pequenas da tela de Mensagens.
+// Peças pequenas das telas de Mensagens.
 
 const ICONE_TIPO = {
   agradecimento: HandHeart,
@@ -35,13 +37,37 @@ export function IconeTipo({ tipo, size = 15 }) {
   return Icone ? <Icone size={size} aria-hidden="true" /> : null;
 }
 
-export function SeloTipo({ tipo }) {
-  const t = tipoMensagem(tipo);
-  if (!t) return null;
-  const Icone = ICONE_TIPO[t.id];
+const SITUACAO = {
+  enviada: { Icone: Check, rotulo: 'Enviada' },
+  lida: { Icone: CheckCheck, rotulo: 'Lida' },
+  agradecida: { Icone: Heart, rotulo: 'Agradeceu' },
+};
+
+/** Tique da mensagem enviada: um (enviada), dois (lida) ou coração (agradeceu). */
+export function IconeSituacao({ m, size = 16 }) {
+  const s = situacaoEnviada(m);
+  const { Icone, rotulo } = SITUACAO[s];
   return (
-    <span className={`msg-selo tom-${t.tom}`}>
-      {Icone && <Icone size={13} aria-hidden="true" />} {t.label}
+    <span className={`msg-situacao is-${s}`} title={rotulo} role="img" aria-label={rotulo}>
+      <Icone size={size} fill={s === 'agradecida' ? 'currentColor' : 'none'} />
     </span>
   );
+}
+
+export function AvisoErro({ texto, onTentar }) {
+  if (!texto) return null;
+  return (
+    <p className="msg-erro" role="alert">
+      <AlertCircle size={16} /> <span>{texto}</span>
+      {onTentar && (
+        <button type="button" className="msg-iconbtn" onClick={onTentar} aria-label="Tentar de novo" title="Tentar de novo">
+          <RefreshCw size={15} />
+        </button>
+      )}
+    </p>
+  );
+}
+
+export function Carregando({ texto = 'Carregando mensagens…' }) {
+  return <div className="msg-carregando"><Loader2 size={18} className="msg-gira" /> {texto}</div>;
 }

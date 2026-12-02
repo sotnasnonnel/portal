@@ -14,7 +14,25 @@
 // supabase/supabase_migration_mensagens.sql. Sem dependências de React ou
 // Supabase, para dar para testar com `node --test`.
 
+// Três telas: Recebidas (/mensagens), Enviar (/mensagens/enviar) e a conversa
+// com uma pessoa (/mensagens/<colaborador_id>).
 export const ROTA_MENSAGENS = '/mensagens';
+export const ROTA_ENVIAR_MENSAGEM = `${ROTA_MENSAGENS}/enviar`;
+export const rotaConversa = (pessoaId) => `${ROTA_MENSAGENS}/${pessoaId}`;
+
+/**
+ * Os avisos do sino apontam para /mensagens?msg=<id> (o link fica gravado na
+ * notificação, no banco). Devolve a conversa onde a mensagem está, ou null.
+ * ?para=<colaborador_id> abre direto a conversa com a pessoa.
+ */
+export function destinoDoLink(params, lista = []) {
+  const para = params?.get?.('para');
+  if (para) return rotaConversa(para);
+  const msg = params?.get?.('msg');
+  if (!msg) return null;
+  const m = (lista || []).find((x) => String(x.id) === msg);
+  return m ? `${rotaConversa(m.pessoa_id)}?msg=${msg}` : null;
+}
 
 // ---- Piloto ---------------------------------------------------------------
 // Enquanto é piloto, o card da Home, a rota e a lista de destinatários ficam
@@ -74,15 +92,40 @@ export function problemaDaMensagem({ paraId, texto, tipo } = {}) {
   return '';
 }
 
-// ---- Caixa ----------------------------------------------------------------
+// ---- Conversas -------------------------------------------------------------
+// A tela imita um aplicativo de mensagens: Recebidas e Enviar são listas de
+// pessoas, e tocar numa abre a conversa com ela (balões dos dois lados).
 
-/** Separa a lista da RPC em recebidas e enviadas, mais novas primeiro. */
-export function separarCaixas(lista = []) {
-  const ordem = (a, b) => String(b.criado_em || '').localeCompare(String(a.criado_em || ''));
-  const recebidas = [];
-  const enviadas = [];
-  (lista || []).forEach((m) => (m.recebida ? recebidas : enviadas).push(m));
-  return { recebidas: recebidas.sort(ordem), enviadas: enviadas.sort(ordem) };
+const porData = (a, b) => String(a.criado_em || '').localeCompare(String(b.criado_em || ''));
+
+function agruparPorPessoa(msgs) {
+  const mapa = new Map();
+  for (const m of msgs) {
+    const c = mapa.get(m.pessoa_id) || {
+      pessoa_id: m.pessoa_id, pessoa_nome: m.pessoa_nome, pessoa_funcao: m.pessoa_funcao,
+      ultima: null, naoLidas: 0, total: 0,
+    };
+    c.total += 1;
+    if (m.recebida && !m.lida_em) c.naoLidas += 1;
+    if (!c.ultima || porData(c.ultima, m) < 0) c.ultima = m;
+    mapa.set(m.pessoa_id, c);
+  }
+  return [...mapa.values()].sort((a, b) => porData(b.ultima, a.ultima));
+}
+
+/** Quem me mandou mensagem: uma linha por pessoa, a conversa mais recente em cima. */
+export function conversasRecebidas(lista = []) {
+  return agruparPorPessoa((lista || []).filter((m) => m.recebida));
+}
+
+/** Para quem eu mandei: uma linha por pessoa, a mais recente em cima. */
+export function conversasEnviadas(lista = []) {
+  return agruparPorPessoa((lista || []).filter((m) => !m.recebida));
+}
+
+/** A conversa com uma pessoa, nas duas direções, da mais antiga para a mais nova. */
+export function conversaCom(lista = [], pessoaId) {
+  return (lista || []).filter((m) => m.pessoa_id === pessoaId).sort(porData);
 }
 
 export function contarNaoLidas(lista = []) {
@@ -96,19 +139,51 @@ export function situacaoEnviada(m) {
   return 'enviada';
 }
 
-/** "agora", "há 5 min", "ontem" — data cheia depois de uma semana. */
-export function quandoFoi(iso, agora = Date.now()) {
+// ---- Datas (no fuso do aparelho) ------------------------------------------
+
+const diaLocal = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const diasEntre = (d, agora) => Math.round((diaLocal(new Date(agora)) - diaLocal(d)) / 86400000);
+const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const dois = (n) => String(n).padStart(2, '0');
+
+/** "14:05" */
+export function horaCurta(iso) {
   if (!iso) return '';
   const d = new Date(iso);
-  const min = Math.floor((agora - d.getTime()) / 60000);
-  if (min < 1) return 'agora';
-  if (min < 60) return `há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `há ${h}h`;
-  const dias = Math.floor(h / 24);
-  if (dias === 1) return 'ontem';
-  if (dias < 7) return `há ${dias} dias`;
-  return d.toLocaleDateString('pt-BR');
+  return `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
+/** Na lista de conversas: hora se foi hoje, "Ontem", dia da semana, ou a data. */
+export function quandoCurto(iso, agora = Date.now()) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const dias = diasEntre(d, agora);
+  if (dias <= 0) return horaCurta(iso);
+  if (dias === 1) return 'Ontem';
+  if (dias < 7) return SEMANA[d.getDay()].replace(/^./, (c) => c.toUpperCase());
+  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)}`;
+}
+
+/** Separador de dia dentro da conversa: "Hoje", "Ontem", "Segunda", "01/12/2026". */
+export function rotuloDia(iso, agora = Date.now()) {
+  const d = new Date(iso);
+  const dias = diasEntre(d, agora);
+  if (dias <= 0) return 'Hoje';
+  if (dias === 1) return 'Ontem';
+  if (dias < 7) return SEMANA[d.getDay()].replace(/^./, (c) => c.toUpperCase());
+  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+/** A conversa em blocos por dia: [{ dia, itens }]. */
+export function agruparPorDia(msgs = [], agora = Date.now()) {
+  const blocos = [];
+  for (const m of msgs) {
+    const dia = rotuloDia(m.criado_em, agora);
+    const ultimo = blocos[blocos.length - 1];
+    if (ultimo && ultimo.dia === dia) ultimo.itens.push(m);
+    else blocos.push({ dia, itens: [m] });
+  }
+  return blocos;
 }
 
 /** Primeiro nome em caixa normal ("MARIA DA SILVA" -> "Maria"). */
