@@ -23,6 +23,10 @@ const VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;  // 7 dias com foto
 // "Não achei em lugar nenhum" vale menos: um dia depois vale tentar de novo (a
 // foto pode ter acabado de ser sincronizada no hub).
 const VALIDADE_VAZIO_MS = 24 * 60 * 60 * 1000;
+// Sobe quando a foto guardada fica velha por outro motivo que não o tempo: a 2
+// é a de 432 px; a que está no navegador sem versão é a de 96 px e é baixada
+// de novo.
+const VERSAO = 2;
 
 const chave = (authId) => PREFIXO + authId;
 
@@ -69,10 +73,12 @@ function blobParaDataUrl(blob) {
   });
 }
 
-// 96x96 é o tamanho que a bolinha usa (a maior tem 36px, com telas 2x); se o
-// Graph não tiver essa versão da foto, cai para a original.
+// 432x432 (era 96x96, o bastante para a bolinha): a fantasia de Natal põe o
+// rosto num buraco bem maior e dá zoom, e com 96 px ele borrava. Se o Graph
+// não tiver essa versão da foto, cai para a original. O hub (graph-foto, no
+// Backoffice) baixa no mesmo tamanho desde 03/12/2026.
 const ENDPOINTS = [
-  'https://graph.microsoft.com/v1.0/me/photos/96x96/$value',
+  'https://graph.microsoft.com/v1.0/me/photos/432x432/$value',
   'https://graph.microsoft.com/v1.0/me/photo/$value',
 ];
 
@@ -104,7 +110,8 @@ export async function carregarFotoMicrosoft(session) {
 
   const cache = lerCache(authId);
   const validade = cache?.dataUrl ? VALIDADE_MS : VALIDADE_VAZIO_MS;
-  if (cache && Date.now() - (cache.em || 0) < validade) return cache.dataUrl || null;
+  const daVersao = !cache?.dataUrl || cache.v === VERSAO;
+  if (cache && daVersao && Date.now() - (cache.em || 0) < validade) return cache.dataUrl || null;
 
   // 1) O Graph, quando o login desta sessão trouxe o token. Sem token
   //    (recarregou a página, token expirado) parte direto para o hub.
@@ -121,7 +128,7 @@ export async function carregarFotoMicrosoft(session) {
   if (!dataUrl) {
     const doHub = await baixarDoHub();
     if (doHub) {
-      gravarCache(authId, { dataUrl: doHub, em: Date.now() });
+      gravarCache(authId, { dataUrl: doHub, em: Date.now(), v: VERSAO });
       return doHub;
     }
     // Nem o Graph deu para consultar (undefined) nem o hub tinha: uma foto boa
@@ -133,6 +140,6 @@ export async function carregarFotoMicrosoft(session) {
     return null;
   }
 
-  gravarCache(authId, { dataUrl, em: Date.now() });
+  gravarCache(authId, { dataUrl, em: Date.now(), v: VERSAO });
   return dataUrl;
 }

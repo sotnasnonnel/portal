@@ -12,7 +12,7 @@
 // que um nome curto do hub que serviria para duas pessoas fica de fora, em vez
 // de mostrar a foto de outra pessoa.
 //
-// Resposta: { dataUrl } (a imagem já em base64, são ~4 KB) ou { dataUrl: null }
+// Resposta: { dataUrl } (a imagem já em base64, ~40 KB desde as fotos de 432 px) ou { dataUrl: null }
 // quando a pessoa não tem foto no hub ou o nome não casou.
 //
 // DEPLOY: `supabase functions deploy minha-foto` resolve o import do casar.ts
