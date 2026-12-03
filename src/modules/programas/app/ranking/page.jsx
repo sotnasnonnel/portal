@@ -148,7 +148,7 @@ export default function Ranking() {
           <div className="pg-card">
             <h2 className="pg-card-tit">Classificação</h2>
             <p className="pg-campo-dica">
-              Nota de 0 a {NOTA_MAXIMA}. Em cada critério, 1º lugar leva {fmtPontos(PONTOS_POSICAO[1])} ponto,
+              Pontuação de 0 a {NOTA_MAXIMA}. Em cada critério, 1º lugar leva {fmtPontos(PONTOS_POSICAO[1])} pontos,
               2º leva {fmtPontos(PONTOS_POSICAO[2])} e 3º leva {fmtPontos(PONTOS_POSICAO[3])} — máximo de{' '}
               {fmtPontos(MAX_CRITERIOS)}. Somam-se até {fmtPontos(MAX_REQUISITOS)} pontos dos requisitos
               avaliados pela equipe de Inovação ({fmtPontos(PONTOS_REQUISITO)} por requisito atendido):

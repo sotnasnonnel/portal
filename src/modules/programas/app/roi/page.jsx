@@ -4,6 +4,7 @@ import {
   AlertCircle, ArrowLeft, Calculator, CheckCircle2, Circle, Loader2, Save,
 } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
+import { ehAdminProgramas } from '../../../../config/programas';
 import { buscarIdeia } from '../../lib/ideias';
 import {
   FACILIDADE, PRAZO_RELATORIO, REQUISITOS, UNIDADES, VALIDACAO_LABEL,
@@ -49,7 +50,7 @@ const SELO = {
 export default function FichaRoi() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, modules } = useAuth();
 
   const [registro, setRegistro] = useState(null);
   const [ficha, setFicha] = useState(null);
@@ -76,7 +77,11 @@ export default function FichaRoi() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const podeEditar = Boolean(registro) && registro.autor_id === user?.id;
+  // O autor preenche; a equipe de Inovação (admin do módulo) corrige uma ficha
+  // que já existe, sem tirá-la da validação. Criar continua só do autor.
+  const souAutor = Boolean(registro) && registro.autor_id === user?.id;
+  const editaComoAdmin = !souAutor && Boolean(ficha) && ehAdminProgramas(modules);
+  const podeEditar = souAutor || editaComoAdmin;
 
   const set = (campo) => (e) => {
     setV((a) => ({ ...a, [campo]: e.target.value }));
@@ -98,6 +103,11 @@ export default function FichaRoi() {
     setErro('');
     try {
       await salvarFicha(id, ficha, v, user.id);
+      // A equipe corrige a partir do Ranking: volta para lá, com a conta refeita.
+      if (editaComoAdmin) {
+        navigate('/programas/ranking');
+        return;
+      }
       // Salvou, fecha: ficar na mesma tela com os campos preenchidos parecia que
       // nada tinha acontecido. A confirmação aparece no Campo de Ideias.
       navigate('/programas/ideias', {
@@ -168,10 +178,16 @@ export default function FichaRoi() {
             {REQUISITOS.some((r) => typeof ficha[r.campo] === 'boolean') && (
               <> Requisitos: {REQUISITOS.map((r) => `${ficha[r.campo] === true ? '✓' : ficha[r.campo] === false ? '✗' : '–'} ${r.label}`).join(' · ')}.</>
             )}
-            {podeEditar && ficha.validacao === 'validada' && (
+            {souAutor && ficha.validacao === 'validada' && (
               <> Alterar a ficha a devolve para validação.</>
             )}
           </span>
+        </div>
+      )}
+      {editaComoAdmin && (
+        <div className="pg-aviso tom-info">
+          <AlertCircle size={16} /> Você está editando a ficha de {registro.autorNome || 'outra pessoa'} como equipe de
+          Inovação. A validação atual é mantida.
         </div>
       )}
       {!podeEditar && (

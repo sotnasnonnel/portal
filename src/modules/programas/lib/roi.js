@@ -62,8 +62,8 @@ export const FACILIDADE = [
 ];
 
 /**
- * Os 4 requisitos que a equipe de Inovação marca no parecer: ✓ atende (+2,5
- * pontos no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
+ * Os 4 requisitos que a equipe de Inovação marca no parecer: ✓ atende (+1
+ * ponto no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
  */
 export const REQUISITOS = [
   { campo: 'req_continuidade', label: 'Tem continuidade garantida' },
@@ -73,28 +73,15 @@ export const REQUISITOS = [
 ];
 
 /**
- * Pesos. A conta corre em pontos BRUTOS inteiros — posição 3/2/1 em cada um
- * dos 3 critérios (máx. 9) e 4 por requisito atendido (máx. 16), total 25 — e
- * a nota final é o bruto convertido para 0 a 10. Assim cada requisito (1,6)
- * vale mais que o 1º lugar de um critério (1,2), e o bloco de requisitos (6,4)
- * mais que os três critérios juntos (3,6). Ordenação e empate usam o bruto:
- * comparar decimais arredondados criaria empate (ou desempate) falso.
+ * Pesos, em pontos inteiros e sem conversão de escala: em cada um dos 3
+ * critérios (custo, tempo, facilidade) o 1º lugar leva 3, o 2º leva 2 e o 3º
+ * leva 1 (máx. 9); cada requisito atendido leva 1 (máx. 4). Total máximo 13.
  */
-export const NOTA_MAXIMA = 10;
-const POSICAO_BRUTO = { 1: 3, 2: 2, 3: 1 };
-const REQUISITO_BRUTO = 4;
-const MAX_BRUTO = 3 * POSICAO_BRUTO[1] + REQUISITOS.length * REQUISITO_BRUTO;
-
-/** Bruto -> nota de 0 a 10, com uma casa. */
-export const paraNota = (bruto) => Math.round((bruto * NOTA_MAXIMA * 10) / MAX_BRUTO) / 10;
-
-/** Pesos já na escala de 0 a 10, para a tela. */
-export const PONTOS_POSICAO = Object.fromEntries(
-  Object.entries(POSICAO_BRUTO).map(([pos, b]) => [pos, paraNota(b)])
-);
-export const PONTOS_REQUISITO = paraNota(REQUISITO_BRUTO);
-export const MAX_REQUISITOS = paraNota(REQUISITOS.length * REQUISITO_BRUTO);
-export const MAX_CRITERIOS = paraNota(3 * POSICAO_BRUTO[1]);
+export const PONTOS_POSICAO = { 1: 3, 2: 2, 3: 1 };
+export const PONTOS_REQUISITO = 1;
+export const MAX_REQUISITOS = REQUISITOS.length * PONTOS_REQUISITO;
+export const MAX_CRITERIOS = 3 * PONTOS_POSICAO[1];
+export const NOTA_MAXIMA = MAX_CRITERIOS + MAX_REQUISITOS;
 
 const fmtNum = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 export const fmtPontos = (n) => fmtNum.format(n);
@@ -105,8 +92,8 @@ export function notaRequisitos(f) {
   return {
     avaliados: marcados.every((v) => v === true || v === false),
     atendidos,
-    bruto: atendidos * REQUISITO_BRUTO,
-    nota: paraNota(atendidos * REQUISITO_BRUTO),
+    bruto: atendidos * PONTOS_REQUISITO,
+    nota: atendidos * PONTOS_REQUISITO,
   };
 }
 
@@ -240,8 +227,8 @@ function posicoes(itens, valor) {
  * Monta o ranking: só ficha VALIDADA, completa e elegível. Em cada critério
  * (redução de custo, redução de tempo, facilidade) o 1º, o 2º e o 3º levam
  * pontos (PONTOS_POSICAO); somam-se os requisitos da equipe de Inovação
- * (PONTOS_REQUISITO por requisito atendido). Nota final de 0 a 10 — ver os
- * pesos acima.
+ * (PONTOS_REQUISITO por requisito atendido). Total de 0 a NOTA_MAXIMA (13),
+ * em pontos inteiros — ver os pesos acima.
  *
  * Empate no total: prevalece quem mais engajou — aqui medido pelos registros
  * do autor no Campo de Ideias, o único dado de engajamento que o sistema tem
@@ -286,16 +273,16 @@ export function montarRanking(registros, fichas) {
       facilidade: criterios.facilidade.get(i.id) ?? null,
     };
     const brutos = {
-      custo: POSICAO_BRUTO[pos.custo] || 0,
-      tempo: POSICAO_BRUTO[pos.tempo] || 0,
-      facilidade: POSICAO_BRUTO[pos.facilidade] || 0,
+      custo: PONTOS_POSICAO[pos.custo] || 0,
+      tempo: PONTOS_POSICAO[pos.tempo] || 0,
+      facilidade: PONTOS_POSICAO[pos.facilidade] || 0,
     };
     const bruto = brutos.custo + brutos.tempo + brutos.facilidade + i.requisitos.bruto;
     return {
       ...i, pos,
-      pontos: Object.fromEntries(Object.entries(brutos).map(([k, b]) => [k, paraNota(b)])),
+      pontos: brutos,
       bruto,
-      total: paraNota(bruto),
+      total: bruto,
     };
   });
 
@@ -388,7 +375,7 @@ export async function salvarFicha(ideiaId, fichaAtual, valores, autorId) {
 
   const { data, error } = await consulta.select(COLUNAS).maybeSingle();
   if (error) throw new Error(`Não foi possível salvar a ficha: ${error.message}`);
-  if (!data) throw new Error('Você não pode alterar esta ficha. Só quem registrou a solução pode.');
+  if (!data) throw new Error('Você não pode alterar esta ficha. Só quem registrou a solução ou a equipe de Inovação pode.');
   return data;
 }
 

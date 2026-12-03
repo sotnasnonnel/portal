@@ -95,7 +95,7 @@ export default function ValidarFichaModal({ ficha, registro, onFechar, onValidar
 
           <div className="pg-campo pg-roi-depois">
             <label>Requisitos <span className="pg-roi-pts">· {fmtPontos(pontosReq)}/{fmtPontos(MAX_REQUISITOS)} pts</span></label>
-            <p className="pg-campo-dica">Cada requisito atendido soma {fmtPontos(PONTOS_REQUISITO)} pontos no ranking.</p>
+            <p className="pg-campo-dica">Cada requisito atendido soma {fmtPontos(PONTOS_REQUISITO)} ponto{PONTOS_REQUISITO === 1 ? '' : 's'} no ranking.</p>
             <ul className="pg-roi-requisitos">
               {REQUISITOS.map((r) => (
                 <li key={r.campo}>
