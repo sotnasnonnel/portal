@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import TableScroll from '../../../../components/UI/TableScroll';
 import { useTi } from '../components/TiContext';
+import BotaoPlanilhaGestores from '../components/BotaoPlanilhaGestores';
 import {
   Busca, Chip, Esqueleto, Estado, Kpi, LinhaVazia, PageHead, Pill, Secao, Selecao,
 } from '../components/Pecas';
@@ -183,7 +184,9 @@ function VisaoConsulta() {
         sub={temEquipe
           ? 'Os equipamentos da empresa que estão com você e com a sua equipe.'
           : 'Os equipamentos da empresa que estão com você.'}
-      />
+      >
+        <BotaoPlanilhaGestores rotulo="Baixar planilha" />
+      </PageHead>
       <Estado />
       {carregando ? <Esqueleto linhas={4} /> : !erro && (
         <>
@@ -346,7 +349,9 @@ function VisaoTime() {
 
   return (
     <div className="ti-page ti-stack ti-res">
-      <PageHead Icon={Layers} titulo="Resumo por pessoa" sub="Com quem está cada equipamento: uma linha por pessoa e modelo, com a configuração e o custo mensal. Clique numa linha para abrir os ativos." />
+      <PageHead Icon={Layers} titulo="Resumo por pessoa" sub="Com quem está cada equipamento: uma linha por pessoa e modelo, com a configuração e o custo mensal. Clique numa linha para abrir os ativos.">
+        <BotaoPlanilhaGestores rotulo="Baixar planilha" />
+      </PageHead>
       <Estado />
       {!carregando && <AvisoTermo meus={meus} mostrarOk={false} />}
       <div className="ti-card">

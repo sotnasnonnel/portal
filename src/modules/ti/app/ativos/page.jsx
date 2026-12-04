@@ -10,6 +10,7 @@ import {
 import { linhaClicavel, money, tomSituacao, tomTermo } from '../../lib/formato';
 import { casaBusca, uniq } from '../../lib/regras';
 import { exportarAtivos } from '../../lib/exportar';
+import BotaoPlanilhaGestores from '../components/BotaoPlanilhaGestores';
 import { SITUACOES } from '../../../../config/ti';
 import './ativos.css';
 
@@ -171,6 +172,7 @@ export default function AtivosTi() {
         >
           <Download size={15} aria-hidden="true" /> {filtrando ? `Exportar ${rows.length}` : 'Exportar'}
         </button>
+        <BotaoPlanilhaGestores ativos={rows} />
         {podeEscrever && (
           <button type="button" className="ti-btn primary" onClick={() => abrirForm(null, { situacao: 'Aguardando atribuição' })}>
             <Plus size={15} aria-hidden="true" /> Novo ativo

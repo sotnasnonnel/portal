@@ -1,4 +1,5 @@
 import { supabase } from '../../../services/supabase';
+import { supabaseBackoffice } from '../../../services/supabaseBackoffice';
 import { emailChave } from './regras';
 import { SITUACOES_DEVOLVIDO } from '../../../config/ti.js';
 
@@ -186,4 +187,48 @@ export async function removerAnexos(paths) {
   if (!paths.length) return;
   const { error } = await supabase.storage.from(BUCKET_TI).remove(paths);
   if (error) console.warn('TI: anexo não removido do bucket', error.message);
+}
+
+/**
+ * Gerente de cada pessoa no Organograma (backoffice). Sem acesso, a planilha
+ * usa só a hierarquia do portal.
+ */
+export async function carregarGerentesOrganograma() {
+  const { data, error } = await supabaseBackoffice
+    .from('portal_organograma_colaborador').select('nome, nome_completo, gerente');
+  if (error) {
+    console.warn('TI: organograma indisponível', error.message);
+    return [];
+  }
+  return data || [];
+}
+
+/** Superiores de uma pessoa no portal, do direto para cima (mesma RPC do Atendimento). */
+export async function carregarCadeia(id) {
+  const { data, error } = await supabase.rpc('chamados_adm_cadeia', { p_solicitante: id });
+  if (error) {
+    console.warn('TI: cadeia indisponível', error.message);
+    return [];
+  }
+  return data || [];
+}
+
+/**
+ * Todos os ativos, só com as colunas da planilha "Ativos por gestor", para
+ * quem tem colaboradores.ti_planilha (supabase_migration_ti_planilha.sql).
+ * Vazio para quem não tem a marcação, ou se a função ainda não existe: aí a
+ * planilha sai com o que a pessoa já enxerga.
+ */
+export async function carregarPlanilhaCompleta() {
+  const { data, error } = await supabase.rpc('ti_planilha_gestores');
+  if (error) {
+    if (!TABELA_AUSENTE.includes(error.code)) console.warn('TI: ti_planilha_gestores', error.message);
+    return { ativos: [], pessoas: [] };
+  }
+  const linhas = data || [];
+  const pessoas = new Map();
+  for (const l of linhas) {
+    if (l.responsavel_id) pessoas.set(l.responsavel_id, { id: l.responsavel_id, nome: l.responsavel_nome, email: l.responsavel });
+  }
+  return { ativos: linhas, pessoas: [...pessoas.values()] };
 }
