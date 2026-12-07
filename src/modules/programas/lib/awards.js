@@ -178,6 +178,26 @@ export async function excluirProjeto(projeto) {
   await removerArquivos(projeto.video?.path, projeto.apresentacao?.path);
 }
 
+/**
+ * Quem cadastrou (nas inscrições e na votação) ou quem avalia (sempre): sobe o
+ * vídeo novo na pasta de quem cadastrou (é por ela que o vídeo fica liberado para
+ * todos na votação), troca no projeto e apaga o antigo do bucket. Devolve o
+ * projeto com o vídeo novo.
+ * Banco: supabase_migration_programas_awards_trocar_video.sql.
+ */
+export async function trocarVideo(projeto, arquivo, onProgresso) {
+  const novo = await enviarArquivo(arquivo, projeto.autor_id, erroDoVideo, onProgresso);
+  let antigo;
+  try {
+    antigo = await chamar('awards_trocar_video', { p_projeto: projeto.id, p_video: novo });
+  } catch (e) {
+    await removerArquivos(novo.path);
+    throw new Error(`Não foi possível trocar o vídeo: ${e.message}`);
+  }
+  if (antigo && antigo !== novo.path) await removerArquivos(antigo);
+  return { ...projeto, video: novo };
+}
+
 // ============================ Fases, votos e pódio ============================
 // Quem grava aqui são as funções do banco (supabase_migration_programas_awards_votacao.sql):
 // elas conferem a fase e quem está chamando.

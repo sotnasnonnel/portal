@@ -166,7 +166,16 @@ export default function ProjetosInscritos() {
         </>
       )}
 
-      {detalhe && <DetalheProjeto projeto={detalhe} onFechar={() => setDetalhe(null)} />}
+      {detalhe && (
+        <DetalheProjeto
+          projeto={detalhe}
+          onFechar={() => setDetalhe(null)}
+          onVideoTrocado={(atualizado) => {
+            setDetalhe(atualizado);
+            setLinhas((atual) => atual.map((p) => (p.id === atualizado.id ? atualizado : p)));
+          }}
+        />
+      )}
       {avaliando && (
         <AvaliarProjeto
           projeto={avaliando}

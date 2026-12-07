@@ -70,6 +70,14 @@ export default function ProjetosDoAno() {
   // Estável: a cerimônia usa no efeito da contagem, e uma função nova a cada render reiniciaria o relógio.
   const aoPublicar = useCallback(() => setEstado((atual) => ({ ...atual, fase: 'revelada' })), []);
 
+  // Quem cadastrou troca o próprio vídeo nas inscrições e na votação (a mesma
+  // regra de awards_trocar_video). Quem avalia troca qualquer um em Projetos inscritos.
+  const podeTrocarVideo = (projeto) => projeto.autor_id === user?.id && (fase === 'validacao' || fase === 'votacao');
+  const videoTrocado = (atualizado) => {
+    setDetalhe(atualizado);
+    setProjetos((atual) => atual.map((p) => (p.id === atualizado.id ? atualizado : p)));
+  };
+
   const excluir = async (projeto) => {
     await excluirProjeto(projeto);
     setProjetos((atual) => atual.filter((p) => p.id !== projeto.id));
@@ -226,6 +234,7 @@ export default function ProjetosDoAno() {
           podeMexer={liberado && detalhe.autor_id === user?.id}
           onFechar={() => setDetalhe(null)}
           onExcluir={excluir}
+          onVideoTrocado={podeTrocarVideo(detalhe) ? videoTrocado : undefined}
         />
       )}
     </div>
