@@ -4,7 +4,7 @@ import {
   AWARDS_CRITERIOS, AWARDS_PESO_COMISSAO, AWARDS_PESO_VOTACAO, percentual,
 } from '../../../../config/programas';
 import { salvarNotas } from '../../lib/awards';
-import { notaDaComissao } from '../../lib/awardsRegras';
+import { nomeDoProjeto, notaDaComissao } from '../../lib/awardsRegras';
 import { Casca } from '../components/Detalhe';
 
 const formatar = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -46,7 +46,7 @@ export default function AvaliarProjeto({ projeto, notas, colaboradorId, onSalvo,
 
   return (
     <Casca
-      titulo={`Avaliar · ${projeto.codigo_setor}`}
+      titulo={`Avaliar · ${nomeDoProjeto(projeto)}`}
       onFechar={() => !salvando && onFechar()}
       acoes={(
         <>

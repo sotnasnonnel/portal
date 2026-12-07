@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { AWARDS_CATEGORIAS } from '../../../../config/programas';
 import { votar } from '../../lib/awards';
-import { PONTOS_POR_POSICAO, erroDoVoto, posicoesExigidas } from '../../lib/awardsRegras';
+import {
+  PONTOS_POR_POSICAO, erroDoVoto, nomeDoProjeto, posicoesExigidas,
+} from '../../lib/awardsRegras';
 
 /**
  * Os projetos na votação de cada categoria e o voto da pessoa (1º, 2º e 3º). Com a
@@ -29,7 +31,7 @@ function VotoCategoria({ categoria, projetos, voto, aberta, onVotou, onVer }) {
   const [erro, setErro] = useState('');
   const [salvo, setSalvo] = useState(false);
   const jaVotou = voto.filter(Boolean).length > 0;
-  const nome = (id) => projetos.find((p) => p.id === id)?.codigo_setor || '—';
+  const nome = (id) => nomeDoProjeto(projetos.find((p) => p.id === id));
 
   const escolher = (i, id) => {
     setEscolhas((atual) => atual.map((v, j) => (j === i ? id : v)));
@@ -64,7 +66,7 @@ function VotoCategoria({ categoria, projetos, voto, aberta, onVotou, onVer }) {
         <ul className="pg-aw-finalistas">
           {projetos.map((p) => (
             <li key={p.id}>
-              <button type="button" className="pg-link" onClick={() => onVer(p)}>{p.codigo_setor}</button>
+              <button type="button" className="pg-link" onClick={() => onVer(p)}>{nomeDoProjeto(p)}</button>
               <span>{p.autorNome}</span>
             </li>
           ))}
@@ -88,7 +90,7 @@ function VotoCategoria({ categoria, projetos, voto, aberta, onVotou, onVer }) {
                   <option value="">Escolha um projeto</option>
                   {projetos.map((p) => (
                     <option key={p.id} value={p.id} disabled={escolhas.some((id, j) => j !== i && id === p.id)}>
-                      {p.codigo_setor}
+                      {nomeDoProjeto(p)}
                     </option>
                   ))}
                 </select>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Loader2, Maximize2, X } from 'lucide-react';
 import { AWARDS_CATEGORIAS, AWARDS_CATEGORIA_LABEL } from '../../../../config/programas';
 import { publicarVencedores } from '../../lib/awards';
-import { ordemDaRevelacao } from '../../lib/awardsRegras';
+import { nomeDoProjeto, ordemDaRevelacao } from '../../lib/awardsRegras';
 
 /**
  * A cerimônia de revelação, pedida pelo Lucas para o anúncio: tela cheia, uma
@@ -146,7 +146,7 @@ export default function Cerimonia({ podio, projetos, publicar, onPublicado, onFe
                     {revelado && projeto ? (
                       <>
                         <span className="pg-cer-pos">{pos}º lugar</span>
-                        <strong className="pg-cer-nome">{projeto.codigo_setor}</strong>
+                        <strong className="pg-cer-nome">{nomeDoProjeto(projeto)}</strong>
                         <span className="pg-cer-meta">Cadastrado por {projeto.autorNome || '—'}</span>
                         <span className="pg-cer-meta pg-cer-participantes">Participantes: {projeto.participantes}</span>
                       </>

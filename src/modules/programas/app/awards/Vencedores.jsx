@@ -1,5 +1,6 @@
 import { Trophy } from 'lucide-react';
 import { AWARDS_CATEGORIAS } from '../../../../config/programas';
+import { nomeDoProjeto } from '../../lib/awardsRegras';
 
 /** O pódio de cada categoria, com quem cadastrou e quem participou (pedido do Lucas). */
 export default function Vencedores({ podio, projetos, onVer }) {
@@ -19,7 +20,7 @@ export default function Vencedores({ podio, projetos, onVer }) {
                 <span className="pg-roi-pos">{i + 1}º</span>
                 <div>
                   <button type="button" className="pg-link pg-aw-podio-tit" onClick={() => onVer(p)}>
-                    {p.codigo_setor}
+                    {nomeDoProjeto(p)}
                   </button>
                   <span>Cadastrado por {p.autorNome || '—'}</span>
                   <span>Participantes: {p.participantes}</span>

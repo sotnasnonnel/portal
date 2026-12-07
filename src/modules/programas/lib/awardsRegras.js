@@ -27,6 +27,18 @@ export const podeReiniciarPremiacao = (hoje = hojeEmBrasilia()) => situacaoInscr
 export const podeInscrever = (user, modules, hoje = hojeEmBrasilia()) =>
   situacaoInscricoes(hoje) === 'abertas' || ehAvaliadorAwards(user) || ehAdminProgramas(modules);
 
+/**
+ * Como o projeto aparece nas listas: "Nome (código ou setor)". O formulário não
+ * pergunta o nome; ele vem de programas_awards_projetos.nome, preenchido à parte
+ * (supabase_migration_programas_awards_nome.sql). Sem nome, fica só o código ou
+ * setor, que é o que a pessoa respondeu no cadastro.
+ */
+export function nomeDoProjeto(projeto) {
+  if (!projeto) return '—';
+  const nome = String(projeto.nome || '').trim();
+  return nome ? `${nome} (${projeto.codigo_setor})` : projeto.codigo_setor;
+}
+
 /** O que falta preencher, na ordem da tela. */
 export function faltandoNoProjeto(valores, temVideo = true) {
   const faltando = valores.categoria ? [] : ['a categoria'];

@@ -10,7 +10,9 @@ import {
   buscarEstado, buscarResultado, confirmarPodio, listarNotas, listarPodio, listarProjetos, mudarFase,
   reiniciarPremiacao,
 } from '../../lib/awards';
-import { podeReiniciarPremiacao, posicoesExigidas, rankingDaCategoria } from '../../lib/awardsRegras';
+import {
+  nomeDoProjeto, podeReiniciarPremiacao, posicoesExigidas, rankingDaCategoria,
+} from '../../lib/awardsRegras';
 import AvaliarProjeto from './AvaliarProjeto';
 import DetalheProjeto from './DetalheProjeto';
 
@@ -135,7 +137,7 @@ export default function ProjetosInscritos() {
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th className="col-titulo">Código ou setor</th>
+                    <th className="col-titulo">Projeto (código ou setor)</th>
                     <th>Categoria</th>
                     <th>Cadastrado por</th>
                     <th className="col-curta">Enviado</th>
@@ -148,7 +150,7 @@ export default function ProjetosInscritos() {
                     <tr key={p.id}>
                       <td className="num">#{p.numero}</td>
                       <td className="col-titulo">
-                        <button type="button" className="pg-link" onClick={() => setDetalhe(p)}>{p.codigo_setor}</button>
+                        <button type="button" className="pg-link" onClick={() => setDetalhe(p)}>{nomeDoProjeto(p)}</button>
                       </td>
                       <td>{AWARDS_CATEGORIA_LABEL[p.categoria]}</td>
                       <td>{p.autorNome || '—'}</td>
@@ -375,7 +377,7 @@ function Resultado({
                         {l.empate && <span className="pg-badge tom-andamento" style={{ marginLeft: 6 }}>Empate</span>}
                       </td>
                       <td className="col-titulo">
-                        {p ? <button type="button" className="pg-link" onClick={() => onVer(p)}>{p.codigo_setor}</button> : '—'}
+                        {p ? <button type="button" className="pg-link" onClick={() => onVer(p)}>{nomeDoProjeto(p)}</button> : '—'}
                       </td>
                       <td>{p?.autorNome || '—'}</td>
                       <td className="num">{l.primeiro}</td>
@@ -422,7 +424,7 @@ function Resultado({
                   >
                     {ranking.map((l) => (
                       <option key={l.projeto_id} value={l.projeto_id}>
-                        {porId.get(l.projeto_id)?.codigo_setor || '—'} (nota {formatar(l.final)})
+                        {nomeDoProjeto(porId.get(l.projeto_id))} · nota {formatar(l.final)}
                       </option>
                     ))}
                   </select>

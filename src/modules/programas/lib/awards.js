@@ -12,8 +12,20 @@ import { erroDoArquivo, erroDoVideo, tipoDoArquivo } from './awardsRegras';
  */
 
 const BUCKET = 'programas-awards';
-const COLUNAS = `id, numero, autor_id, categoria, ${AWARDS_PERGUNTAS.map((p) => p.campo).join(', ')}, video, apresentacao, criado_em`;
+const COLUNAS_SEM_NOME = `id, numero, autor_id, categoria, ${AWARDS_PERGUNTAS.map((p) => p.campo).join(', ')}, video, apresentacao, criado_em`;
+const COLUNAS = `${COLUNAS_SEM_NOME}, nome`;
 const FORA_DO_PRAZO = 'As inscrições não estão abertas, ou o projeto não é seu.';
+
+/**
+ * `nome` veio com a votação já aberta (07/12). Se este front subir antes de
+ * supabase_migration_programas_awards_nome.sql, a coluna não existe (42703) e a
+ * consulta repete sem ela: a lista mostra só o código ou setor, mas não quebra.
+ */
+async function consultarProjetos(montar) {
+  const resposta = await montar(COLUNAS);
+  if (resposta.error?.code !== '42703') return resposta;
+  return montar(COLUNAS_SEM_NOME);
+}
 
 async function anexarAutores(linhas) {
   const ids = [...new Set(linhas.map((l) => l.autor_id))];
@@ -24,20 +36,20 @@ async function anexarAutores(linhas) {
 }
 
 export async function listarProjetos() {
-  const { data, error } = await supabase
+  const { data, error } = await consultarProjetos((colunas) => supabase
     .from('programas_awards_projetos')
-    .select(COLUNAS)
-    .order('numero', { ascending: false });
+    .select(colunas)
+    .order('numero', { ascending: false }));
   if (error) throw new Error(`Não foi possível carregar os projetos: ${error.message}`);
   return anexarAutores(data || []);
 }
 
 export async function buscarProjeto(id) {
-  const { data, error } = await supabase
+  const { data, error } = await consultarProjetos((colunas) => supabase
     .from('programas_awards_projetos')
-    .select(COLUNAS)
+    .select(colunas)
     .eq('id', id)
-    .maybeSingle();
+    .maybeSingle());
   if (error) throw new Error(`Não foi possível carregar o projeto: ${error.message}`);
   return data;
 }

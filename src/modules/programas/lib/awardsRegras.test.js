@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AWARDS_LIMITE_ARQUIVO, AWARDS_LIMITE_VIDEO, AWARDS_PERGUNTAS } from '../../../config/programas.js';
 import {
-  erroDoArquivo, erroDoVideo, erroDoVoto, faltandoNoProjeto, hojeEmBrasilia, podeInscrever, podeReiniciarPremiacao, rankingDaCategoria,
+  erroDoArquivo, erroDoVideo, erroDoVoto, faltandoNoProjeto, nomeDoProjeto, hojeEmBrasilia, podeInscrever, podeReiniciarPremiacao, rankingDaCategoria,
   notaDaComissao, notaDaVotacao, notaFinal,
   ordemDaRevelacao, podioCompleto,
   situacaoInscricoes, tipoDoArquivo,
@@ -140,4 +140,12 @@ test('com a comissão, a ordem segue a nota final e o empate é nela', () => {
   assert.equal(r[0].final, 75);
   assert.equal(r[2].final, 60);
   assert.equal(r[3].final, null);
+});
+
+test('nomeDoProjeto: "Nome (setor)", e só o setor quando não tem nome', () => {
+  assert.equal(nomeDoProjeto({ nome: 'Portal PHD', codigo_setor: 'Inovação' }), 'Portal PHD (Inovação)');
+  assert.equal(nomeDoProjeto({ nome: 'HUB PHD', codigo_setor: 'Inovação' }), 'HUB PHD (Inovação)');
+  assert.equal(nomeDoProjeto({ codigo_setor: 'ASCE-CT02-GERE' }), 'ASCE-CT02-GERE');
+  assert.equal(nomeDoProjeto({ nome: '  ', codigo_setor: 'RH' }), 'RH');
+  assert.equal(nomeDoProjeto(undefined), '—');
 });

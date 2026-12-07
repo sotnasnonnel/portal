@@ -6,7 +6,9 @@ import { AWARDS_CATEGORIAS, AWARDS_CATEGORIA_LABEL, ehAvaliadorAwards } from '..
 import {
   buscarEstado, excluirProjeto, listarFinalistas, listarMeusVotos, listarPodio, listarProjetos,
 } from '../../lib/awards';
-import { podeInscrever, podioCompleto, situacaoInscricoes } from '../../lib/awardsRegras';
+import {
+  nomeDoProjeto, podeInscrever, podioCompleto, situacaoInscricoes,
+} from '../../lib/awardsRegras';
 import Cerimonia from './Cerimonia';
 import DetalheProjeto from './DetalheProjeto';
 import Vencedores from './Vencedores';
@@ -185,7 +187,7 @@ export default function ProjetosDoAno() {
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th className="col-titulo">Código ou setor</th>
+                    <th className="col-titulo">Projeto (código ou setor)</th>
                     <th>Categoria</th>
                     <th className="col-curta">Enviado</th>
                   </tr>
@@ -195,7 +197,7 @@ export default function ProjetosDoAno() {
                     <tr key={p.id}>
                       <td className="num">#{p.numero}</td>
                       <td className="col-titulo">
-                        <button type="button" className="pg-link" onClick={() => setDetalhe(p)}>{p.codigo_setor}</button>
+                        <button type="button" className="pg-link" onClick={() => setDetalhe(p)}>{nomeDoProjeto(p)}</button>
                       </td>
                       <td>{AWARDS_CATEGORIA_LABEL[p.categoria]}</td>
                       <td className="num">{new Date(p.criado_em).toLocaleDateString('pt-BR')}</td>

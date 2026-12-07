@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, Download, Loader2, Pencil, Play } from 'lucide-react';
 import { AWARDS_CATEGORIA_LABEL, AWARDS_PERGUNTAS } from '../../../../config/programas';
 import { urlDaApresentacao, urlParaAssistir } from '../../lib/awards';
+import { nomeDoProjeto } from '../../lib/awardsRegras';
 import { BotaoExcluir, Casca } from '../components/Detalhe';
 
 /** Popup com as respostas do projeto. Quem cadastrou recebe `podeMexer` durante o prazo. */
@@ -59,7 +60,7 @@ export default function DetalheProjeto({ projeto, podeMexer = false, onFechar, o
 
   return (
     <Casca
-      titulo={`#${projeto.numero} · ${projeto.codigo_setor}`}
+      titulo={`#${projeto.numero} · ${nomeDoProjeto(projeto)}`}
       onFechar={onFechar}
       etiquetas={<span className="pg-badge tom-destaque">{AWARDS_CATEGORIA_LABEL[projeto.categoria]}</span>}
       acoes={(
