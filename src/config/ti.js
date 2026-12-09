@@ -18,6 +18,15 @@
 export const podeAcessarTi = (user) => !!user;
 export const podeEditarTi = (user) => user?.tiAcesso === true;
 
+/**
+ * Tela "Transições" (/ti/transicoes): com quem cada equipamento esteve e para
+ * quem passou. Além do time de TI, quem está aqui só LÊ, sem acesso de escrita.
+ * A mesma lista está em app_private.ti_ve_transicoes() (supabase_migration_ti_transicoes.sql).
+ */
+export const TI_VER_TRANSICOES = ['alessandra.sobral@phdengenharia.eng.br'];
+export const podeVerTransicoesTi = (user) => podeEditarTi(user)
+  || TI_VER_TRANSICOES.includes((user?.email || '').trim().toLowerCase());
+
 /** Situação do equipamento. As da planilha, na ordem em que aparecem na tela. */
 export const SITUACOES = [
   'Em utilização',

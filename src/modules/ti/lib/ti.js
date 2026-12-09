@@ -111,6 +111,37 @@ export async function movimentar(ativos, {
   return atualizados;
 }
 
+/**
+ * Grava no histórico uma troca de responsável ou situação feita pela ficha do
+ * ativo (FormAtivo). Sem isso, a troca não aparecia em Transições.
+ */
+export async function registrarMudancaNaFicha(antes, depois) {
+  const trocouPessoa = emailChave(antes.responsavel) !== emailChave(depois.responsavel);
+  const trocouSituacao = (antes.situacao || null) !== (depois.situacao || null);
+  if (!trocouPessoa && !trocouSituacao) return;
+  const { error } = await supabase.from('ti_movimentacoes').insert({
+    ativo_id: depois.id,
+    numero_serie: depois.numero_serie,
+    data: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
+    de_responsavel: antes.responsavel || null,
+    para_responsavel: depois.responsavel || null,
+    de_situacao: antes.situacao || null,
+    para_situacao: depois.situacao || null,
+    obs: 'Alterado na ficha do ativo',
+  });
+  if (error) throw new Error(`O ativo foi salvo, mas a troca não entrou no histórico: ${error.message}`);
+}
+
+/** Todas as transições, com o equipamento e os nomes (ti_transicoes, só TI e TI_VER_TRANSICOES). */
+export async function carregarTransicoes() {
+  const { data, error } = await supabase.rpc('ti_transicoes');
+  if (error) {
+    if (error.code === 'PGRST202') throw new Error('Falta aplicar supabase_migration_ti_transicoes.sql no banco.');
+    throw new Error(`Não foi possível carregar as transições: ${error.message}`);
+  }
+  return data || [];
+}
+
 // ------------------------------------------------------------- termo (aceite)
 /**
  * Dados da pessoa logada para montar o termo dela: modelo (pelo vínculo),

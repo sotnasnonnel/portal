@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import {
   SECOES_ATIVO, opcoesDePessoas, opcoesDoCampo, paraBanco, paraRascunho,
 } from '../../lib/campos';
-import { salvarAtivo } from '../../lib/ti';
+import { registrarMudancaNaFicha, salvarAtivo } from '../../lib/ti';
 import { ehEmail } from '../../lib/regras';
 import { PRAZO_MESES, somarMeses } from '../../lib/multa';
 import CascaDrawer from './CascaDrawer';
@@ -113,8 +113,14 @@ export default function FormAtivo({ id, init }) {
     try {
       const salvo = await salvarAtivo(id, valores);
       trocarAtivos([salvo]);
-      toast(id ? 'Ativo atualizado.' : 'Ativo cadastrado.');
       abrirAtivo(salvo.id);
+      try {
+        // Troca de responsável ou situação pela ficha também entra no histórico (Transições).
+        if (id && original) await registrarMudancaNaFicha(original, salvo);
+        toast(id ? 'Ativo atualizado.' : 'Ativo cadastrado.');
+      } catch (errHist) {
+        toast(errHist.message, 'err');
+      }
     } catch (err) {
       setErro(err.message);
     } finally {

@@ -1,0 +1,46 @@
+/* ==========================================================================
+   TI: Transições. Só o que é desta tela; cartão, tabela, pílula e chips vêm de
+   ti.css. Tokens de ui.css, acento por --mod-accent.
+   ========================================================================== */
+
+.ti-trans-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.ti-trans-grupo { display: contents; }
+.ti-trans-res {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ctl-gap) 12px;
+  padding-top: 12px; border-top: 1px solid var(--f-border);
+  font-size: var(--font-size-sm); color: var(--f-muted);
+}
+.ti-trans-res b { color: var(--f-ink); font-variant-numeric: tabular-nums; }
+.ti-trans-res > span:first-child { flex: 1; min-width: 0; }
+.ti-trans-limpar { height: var(--ctl-h-sm); font-size: var(--font-size-sm); }
+
+/* Número de série: é o que identifica o equipamento, então vem em destaque. */
+.ti-trans-serie { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); color: var(--mod-accent-ink); }
+.ti-trans-t .ti-link.ti-trans-serie { padding: 0; }
+.ti-trans-data { font-variant-numeric: tabular-nums; font-weight: var(--fw-semibold); }
+.ti-trans-corta { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.ti-trans-seta { width: 1%; padding-left: 0 !important; padding-right: 0 !important; color: var(--f-muted); }
+
+/* ------------------------- por equipamento ------------------------- */
+.ti-trans-equips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ti-trans-equip { display: flex; flex-direction: column; gap: 10px; }
+.ti-trans-equip-h { display: flex; flex-direction: column; gap: 2px; }
+.ti-trans-equip-h .p { font-weight: var(--fw-medium); color: var(--f-ink); }
+.ti-trans-equip-h .s { font-size: var(--font-size-xs); color: var(--f-muted); overflow-wrap: anywhere; }
+
+/* A corrente: quem teve, em ordem; o atual fica no acento do módulo. */
+.ti-trans-corrente { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ti-trans-corrente li { display: flex; align-items: center; gap: 8px; }
+.ti-trans-passo {
+  display: flex; flex-direction: column; gap: 1px; padding: 6px 10px;
+  border: 1px solid var(--f-border); border-radius: var(--ctl-radius); background: var(--f-gray-100);
+}
+.ti-trans-pessoa { font-size: var(--font-size-sm); font-weight: var(--fw-semibold); color: var(--f-ink); }
+.ti-trans-quando { font-size: var(--font-size-xs); color: var(--f-muted); font-variant-numeric: tabular-nums; }
+.ti-trans-corrente-seta { flex: none; color: var(--f-muted); }
+.ti-trans-corrente li.is-atual .ti-trans-passo { background: var(--mod-accent-soft); border-color: var(--mod-accent); }
+.ti-trans-corrente li.is-atual .ti-trans-pessoa { color: var(--mod-accent-ink); }

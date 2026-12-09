@@ -24,7 +24,7 @@ import FrotaShell from '../modules/frota/app/components/AppShell';
 import AlojamentosShell from '../modules/alojamentos/app/components/AppShell';
 import { podeAcessarSetorAdm } from '../config/setorAdm';
 import TiShell from '../modules/ti/app/components/AppShell';
-import { podeAcessarTi, podeEditarTi } from '../config/ti';
+import { podeAcessarTi, podeEditarTi, podeVerTransicoesTi } from '../config/ti';
 import TorreShell from '../modules/torre/app/components/AppShell';
 import { podeVerTorre } from '../config/torre';
 import PlrShell from '../modules/plr/app/components/AppShell';
@@ -197,6 +197,7 @@ const MovimentarTi = lazyPagina(() => import('../modules/ti/app/movimentar/page'
 const TermosTi = lazyPagina(() => import('../modules/ti/app/termos/page'));
 const ModelosTi = lazyPagina(() => import('../modules/ti/app/modelos/page'));
 const AlocarTi = lazyPagina(() => import('../modules/ti/app/alocar/page'));
+const TransicoesTi = lazyPagina(() => import('../modules/ti/app/transicoes/page'));
 
 const MapaTorre = lazyPagina(() => import('../modules/torre/app/mapa/page'));
 const QuadroTorre = lazyPagina(() => import('../modules/torre/app/quadro/page'));
@@ -402,6 +403,13 @@ function TiRoute({ children }) {
 function TiTimeRoute({ children }) {
   const { user } = useAuth();
   if (!podeEditarTi(user)) return <Navigate to="/ti/modelos" replace />;
+  return children;
+}
+
+// Transições: time de TI e quem está em TI_VER_TRANSICOES (config/ti.js).
+function TiTransicoesRoute({ children }) {
+  const { user } = useAuth();
+  if (!podeVerTransicoesTi(user)) return <Navigate to="/ti/modelos" replace />;
   return children;
 }
 
@@ -1222,6 +1230,7 @@ export default function AppRoutes() {
             <Route path="ativos" element={<TiTimeRoute><LazyPage><AtivosTi /></LazyPage></TiTimeRoute>} />
             <Route path="alocar" element={<TiTimeRoute><LazyPage><AlocarTi /></LazyPage></TiTimeRoute>} />
             <Route path="movimentar" element={<LazyPage><MovimentarTi /></LazyPage>} />
+            <Route path="transicoes" element={<TiTransicoesRoute><LazyPage><TransicoesTi /></LazyPage></TiTransicoesRoute>} />
             {/* Pendências de termos virou a lista da tela de termos. */}
             <Route path="pendencias" element={<Navigate to="/ti/termos" replace />} />
             <Route path="termos" element={<LazyPage><TermosTi /></LazyPage>} />
