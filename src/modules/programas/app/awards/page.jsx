@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Award, Loader2, Plus, Trophy } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
+import { isSuperAdmin } from '../../../../config/superAdmin';
 import { AWARDS_CATEGORIAS, AWARDS_CATEGORIA_LABEL, ehAvaliadorAwards } from '../../../../config/programas';
 import {
   buscarEstado, excluirProjeto, listarFinalistas, listarMeusVotos, listarPodio, listarProjetos,
@@ -129,8 +130,8 @@ export default function ProjetosDoAno() {
 
           {fase === 'votacao' && (
             <div className="pg-aviso pg-aw-prazo">
-              A votação está aberta. Escolha o 1º, o 2º e o 3º lugar de cada categoria. Você pode
-              mudar o voto até o encerramento.
+              A votação está aberta. Em cada categoria, marque o 1º, o 2º e o 3º lugar e clique em
+              Votar. Você pode mudar o voto até o encerramento.
             </div>
           )}
           {fase === 'encerrada' && (
@@ -175,11 +176,12 @@ export default function ProjetosDoAno() {
 
           {(fase === 'votacao' || fase === 'encerrada') && (
             <>
-              <h2 className="pg-secao">Projetos na votação</h2>
+              <h2 className="pg-secao">Votação</h2>
               <Votacao
                 finalistas={listaFinal}
                 meusVotos={meusVotos}
                 aberta={fase === 'votacao'}
+                verRanking={isSuperAdmin(user)}
                 onVotou={(categoria, ids) => setMeusVotos((atual) => ({ ...atual, [categoria]: ids }))}
                 onVer={setDetalhe}
               />

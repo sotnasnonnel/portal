@@ -1070,6 +1070,56 @@
 .pg-aw-finalistas li span { font-size: var(--font-size-xs); color: var(--p-muted); }
 .pg-aw-voto { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
 .pg-aw-voto .pg-campo:last-child { margin-bottom: 16px; }
+
+/* Votação em abas. O pódio da pessoa: três degraus que se preenchem à medida
+   que ela marca os projetos; vazio fica tracejado, para pedir a escolha. */
+.pg-aw-meupodio { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.pg-aw-meupodio li {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px;
+  border: 1px dashed var(--p-border); border-radius: 8px; font-size: var(--font-size-sm); color: var(--p-muted);
+}
+.pg-aw-meupodio li.is-cheio { border-style: solid; border-color: var(--p-primary-line); background: var(--p-primary-soft); color: var(--p-ink); }
+.pg-aw-meupodio-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 600; overflow-wrap: anywhere; }
+.pg-aw-meupodio-nome small { font-size: var(--font-size-xs); font-weight: 400; color: var(--p-muted); }
+.pg-aw-meupodio li:not(.is-cheio) .pg-aw-meupodio-nome { font-weight: 400; }
+.pg-aw-meupodio-pts { flex: none; font-size: var(--font-size-xs); color: var(--p-muted); font-variant-numeric: tabular-nums; }
+.pg-aw-lugar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 3px 6px;
+  border-radius: 6px; background: var(--p-gray-100); color: var(--p-gray-600);
+  font-size: var(--font-size-xs); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.pg-aw-meupodio li.is-cheio .pg-aw-lugar { background: var(--p-primary); color: #fff; }
+
+/* A lista para escolher: cada projeto com os botões de posição à direita. */
+.pg-aw-opcoes { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.pg-aw-opcoes li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 8px 12px; border: 1px solid var(--p-border); border-radius: 8px; font-size: var(--font-size-sm);
+  transition: border-color 0.12s, background 0.12s;
+}
+.pg-aw-opcoes li.is-escolhido { border-color: var(--p-primary-line); background: var(--p-gray-50); }
+.pg-aw-opcao-info { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.pg-aw-opcao-info .pg-link { text-align: left; }
+.pg-aw-opcao-info span { font-size: var(--font-size-xs); color: var(--p-muted); }
+.pg-aw-posicoes { display: inline-flex; gap: 4px; flex: none; }
+.pg-aw-posicao {
+  min-width: 40px; padding: 5px 8px; border: 1px solid var(--p-border); border-radius: 6px; background: #fff;
+  font-family: inherit; font-size: var(--font-size-xs); font-weight: 700; color: var(--p-gray-600);
+  font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.pg-aw-posicao:hover { border-color: var(--p-primary-line); color: var(--p-ink); }
+.pg-aw-posicao[aria-pressed="true"] { background: var(--p-primary); border-color: var(--p-primary); color: #fff; }
+.pg-aw-posicao:focus-visible { outline: 2px solid var(--p-primary); outline-offset: 2px; }
+.pg-aw-semvoto { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Ranking (só super admin): os pontos com uma barra relativa ao líder da categoria. */
+.pg-aw-ranking-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.pg-aw-placar { min-width: 720px; }
+.pg-aw-placar-pts { min-width: 160px; }
+td.pg-aw-placar-pts { display: flex; align-items: center; gap: 10px; }
+td.pg-aw-placar-pts strong { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+.pg-aw-barra { flex: 1; height: 8px; border-radius: 999px; background: var(--p-gray-100); overflow: hidden; }
+.pg-aw-barra span { display: block; height: 100%; background: var(--p-primary); border-radius: 999px; }
 .pg-aw-podio { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pg-aw-podio li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--p-border); border-radius: 10px; }
 .pg-aw-podio li.is-primeiro { background: var(--p-primary-soft); border-color: var(--p-primary-line); }
