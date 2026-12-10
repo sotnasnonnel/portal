@@ -2,7 +2,9 @@
 -- ============================================================================
 -- Três pontos da revisão de segurança de 10/12/2026:
 --
---   1) Valores da requisição depois da aprovação. O detalhe (ajudas_custo) só
+--   1) [SUBSTITUÍDA por supabase_migration_requisicoes_etapas_seguranca.sql,
+--      que apaga ajudas_custo_trava; não reaplique este arquivo depois dela.]
+--      Valores da requisição depois da aprovação. O detalhe (ajudas_custo) só
 --      muda enquanto nenhum aprovador aprovou, ou na resposta a uma reprovação
 --      (existe etapa 'reprovada'), ou pelo admin. A edição em andamento do
 --      solicitante recomeça a cadeia ANTES de gravar o detalhe (front:

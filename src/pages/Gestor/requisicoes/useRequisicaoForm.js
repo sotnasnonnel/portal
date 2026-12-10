@@ -207,7 +207,7 @@ export function useRequisicaoForm() {
    * reprova de novo).
    */
   const responderRequisicao = useCallback(async ({
-    solicitacaoId, etapaReprovadaId, reenviosAtual = 0,
+    solicitacaoId, etapaReprovadaId,
     detalheTabela = null, detalhe = null, envelopePatch = null,
   }) => {
     if (!etapaReprovadaId) throw new Error('Não foi possível localizar a etapa reprovada. Atualize a página.');
@@ -232,27 +232,13 @@ export function useRequisicaoForm() {
       if (!data?.length) throw new Error('Não foi possível salvar os ajustes: você não tem permissão para editar esta requisição.');
     }
 
-    // 2) reabre a etapa de quem reprovou (guarda: só se ainda estiver 'reprovada').
-    const agora = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('solicitacoes_rh_etapas')
-      .update({ status: 'pendente', justificativa: null, decidido_em: null })
-      .eq('id', etapaReprovadaId)
-      .eq('status', 'reprovada')
-      .select('id');
+    // 2) reabre a etapa de quem reprovou e volta a requisição para 'pendente'.
+    // Numa só RPC: o banco confere que quem chama é o solicitante e que a
+    // etapa ainda está 'reprovada' (supabase_migration_requisicoes_etapas_seguranca.sql).
+    const { error } = await supabase.rpc('responder_requisicao_rh', {
+      p_sol: solicitacaoId, p_etapa: etapaReprovadaId,
+    });
     if (error) throw error;
-    if (!data || data.length === 0) throw new Error('Esta requisição já foi retomada. Atualize a página.');
-
-    // 3) requisição volta a 'pendente'. Mesma guarda de linhas do passo 1: aqui
-    // a etapa JÁ foi reaberta, então uma falha silenciosa deixaria a etapa
-    // pendente com o envelope ainda 'reprovada'.
-    const { data: env, error: e2 } = await supabase
-      .from('solicitacoes_rh')
-      .update({ status: 'pendente', reenvios: (reenviosAtual || 0) + 1, updated_at: agora })
-      .eq('id', solicitacaoId)
-      .select('id');
-    if (e2) throw e2;
-    if (!env?.length) throw new Error('Os ajustes foram salvos, mas a requisição não voltou para análise. Avise o DP.');
 
     notificarAprovadorSolic(solicitacaoId);   // avisa quem reprovou que voltou
     window.dispatchEvent(new Event('solicitacoes_rh_atualizadas'));
