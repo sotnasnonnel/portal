@@ -108,6 +108,9 @@ export async function buscarFluxoGeral(supabase, solicitanteId) {
  * Fallback (gestor ainda não seedado): 'mapeamento' → Lucas Ferraz; demais tipos →
  * slot geral (aumento_salario). Retorna { fluxo, erro } como buscarFluxoGeral.
  */
+// ⚠️ O banco recalcula a cadeia com uma CÓPIA destas regras
+// (app_private.rh_calcular_cadeia, supabase_migration_requisicoes_cadeia_servidor.sql)
+// e é ela que vale. Mudou aqui, mude lá também.
 export async function buscarFluxoPorTipo(supabase, solicitanteId, tipo) {
   const { data, error } = await supabase
     .from('solicitacoes_rh_fluxos')

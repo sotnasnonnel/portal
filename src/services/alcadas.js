@@ -151,6 +151,9 @@ export function montarEtapasAlcada({ solicitacaoId, etapasCadeia = [], etapasAlc
  * em ordem alfabética. Ela é removida e NINGUÉM entra no lugar: se o papel
  * resolver só nela, a etapa simplesmente não é criada.
  */
+// ⚠️ O banco recalcula a cadeia com uma CÓPIA destas regras
+// (app_private.rh_calcular_cadeia, supabase_migration_requisicoes_cadeia_servidor.sql)
+// e é ela que vale. Mudou aqui, mude lá também.
 const EXCLUIDOS_DP = new Set([
   '67baf407-547d-4a94-8c30-9de37cd719e5', // ALESSANDRA ANDRADE SOBRAL
 ]);

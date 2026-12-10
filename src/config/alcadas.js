@@ -378,6 +378,9 @@ export function avaliarPagamento({ valor, orcado, gatilhos = [] }) {
  * alteração ou desligamento) exige aprovação obrigatória da Diretoria (Nery),
  * acrescentada por cima do caso.
  */
+// ⚠️ O banco recalcula a cadeia com uma CÓPIA destas regras
+// (app_private.rh_calcular_cadeia, supabase_migration_requisicoes_cadeia_servidor.sql)
+// e é ela que vale. Mudou aqui, mude lá também.
 export const CASOS_GENTE_CULTURA = {
   contratacao_dentro_headcount: {
     label: 'Contratação dentro do headcount (vaga já existente)',
@@ -417,6 +420,9 @@ const semAcento = (s) => (s || '')
  * ALTA_LIDERANCA é checada PRIMEIRO: "GERENTE EXECUTIVO" também casa com
  * "GERENTE", e a ordem errada rebaixaria um gerente executivo a liderança comum.
  */
+// ⚠️ O banco recalcula a cadeia com uma CÓPIA destas regras
+// (app_private.rh_calcular_cadeia, supabase_migration_requisicoes_cadeia_servidor.sql)
+// e é ela que vale. Mudou aqui, mude lá também.
 export const CARGOS_ALTA_LIDERANCA = ['CEO', 'DIRETOR', 'GERENTE EXECUTIVO'];
 export const CARGOS_LIDERANCA = ['GERENTE', 'HEAD', 'COORDENADOR'];
 
