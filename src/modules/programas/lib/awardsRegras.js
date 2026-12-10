@@ -27,6 +27,13 @@ export const podeReiniciarPremiacao = (hoje = hojeEmBrasilia()) => situacaoInscr
 export const podeInscrever = (user, modules, hoje = hojeEmBrasilia()) =>
   situacaoInscricoes(hoje) === 'abertas' || ehAvaliadorAwards(user) || ehAdminProgramas(modules);
 
+/** Cadastro aberto por quem avalia com a votação em andamento (app_private.awards_cadastro_na_votacao). */
+export const cadastroNaVotacao = (estado) => estado?.fase === 'votacao' && !!estado?.cadastro_aberto;
+
+/** Dá para cadastrar projeto novo agora: nas inscrições, pelo prazo; na votação, pela chave. */
+export const podeCadastrarAgora = (estado, user, modules, hoje = hojeEmBrasilia()) =>
+  cadastroNaVotacao(estado) || (estado?.fase === 'validacao' && podeInscrever(user, modules, hoje));
+
 /**
  * Como o projeto aparece nas listas: "Nome (código ou setor)". O formulário não
  * pergunta o nome; ele vem de programas_awards_projetos.nome, preenchido à parte

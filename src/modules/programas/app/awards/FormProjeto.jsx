@@ -7,7 +7,8 @@ import { useAuth } from '../../../../contexts/AuthContext';
 import { AWARDS_CATEGORIAS, AWARDS_PERGUNTAS, AWARDS_VIDEO_ORIENTACAO } from '../../../../config/programas';
 import { buscarEstado, buscarProjeto, criarProjeto, editarProjeto } from '../../lib/awards';
 import {
-  ACEITA_ARQUIVO, ACEITA_VIDEO, erroDoArquivo, erroDoVideo, faltandoNoProjeto, podeInscrever,
+  ACEITA_ARQUIVO, ACEITA_VIDEO, erroDoArquivo, erroDoVideo, faltandoNoProjeto, podeCadastrarAgora,
+  podeInscrever,
 } from '../../lib/awardsRegras';
 
 const VAZIO = {
@@ -32,15 +33,19 @@ export default function FormProjeto() {
   const [erro, setErro] = useState('');
   const [pronto, setPronto] = useState(null);
   const avisoRef = useRef(null);
-  // Depois que a votação abre, nenhum projeto muda (a RLS também barra).
-  const [fase, setFase] = useState(null);
-  const liberado = fase === 'validacao' && podeInscrever(user, modules);
+  // Depois que a votação abre, nenhum projeto muda (a RLS também barra). Projeto
+  // novo só entra se quem avalia abrir o cadastro, e aí vai direto para a votação.
+  const [estado, setEstado] = useState(null);
+  const fase = estado?.fase;
+  const liberado = id
+    ? fase === 'validacao' && podeInscrever(user, modules)
+    : podeCadastrarAgora(estado, user, modules);
 
   useEffect(() => {
     let ativo = true;
     buscarEstado()
-      .then((e) => { if (ativo) setFase(e.fase); })
-      .catch((e) => { if (ativo) { setErro(e.message); setFase('?'); } });
+      .then((e) => { if (ativo) setEstado(e); })
+      .catch((e) => { if (ativo) { setErro(e.message); setEstado({ fase: '?' }); } });
     return () => { ativo = false; };
   }, []);
 
@@ -123,8 +128,10 @@ export default function FormProjeto() {
           <CheckCircle2 size={44} className="tom-ok" />
           <h2>Projeto cadastrado!</h2>
           <p>
-            Seu projeto <strong>#{pronto.numero} · {pronto.codigo_setor}</strong> foi enviado. Nesta fase,
-            só quem avalia vê os projetos cadastrados.
+            Seu projeto <strong>#{pronto.numero} · {pronto.codigo_setor}</strong> foi enviado.
+            {fase === 'votacao'
+              ? ' Ele já entrou na votação, visível para todos.'
+              : ' Nesta fase, só quem avalia vê os projetos cadastrados.'}
           </p>
           <div className="pg-acoes">
             <button type="button" className="pg-btn pg-btn-ghost" onClick={() => navigate('/programas/awards')}>

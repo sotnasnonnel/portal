@@ -8,7 +8,7 @@ import {
   buscarEstado, excluirProjeto, listarFinalistas, listarMeusVotos, listarPodio, listarProjetos,
 } from '../../lib/awards';
 import {
-  nomeDoProjeto, podeInscrever, podioCompleto, situacaoInscricoes,
+  cadastroNaVotacao, nomeDoProjeto, podeCadastrarAgora, podioCompleto, situacaoInscricoes,
 } from '../../lib/awardsRegras';
 import Cerimonia from './Cerimonia';
 import DetalheProjeto from './DetalheProjeto';
@@ -39,7 +39,7 @@ export default function ProjetosDoAno() {
   const avaliador = ehAvaliadorAwards(user);
 
   const fase = estado?.fase || 'validacao';
-  const liberado = fase === 'validacao' && podeInscrever(user, modules);
+  const liberado = podeCadastrarAgora(estado, user, modules);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -132,6 +132,14 @@ export default function ProjetosDoAno() {
             <div className="pg-aviso pg-aw-prazo">
               A votação está aberta. Em cada categoria, marque o 1º, o 2º e o 3º lugar e clique em
               Votar. Você pode mudar o voto até o encerramento.
+              {cadastroNaVotacao(estado) && ' O cadastro também está aberto: o projeto novo entra direto na votação.'}
+            </div>
+          )}
+          {fase === 'votacao' && liberado && (
+            <div className="pg-acoes" style={{ marginTop: 0, marginBottom: 18 }}>
+              <Link to="/programas/awards/novo" className="pg-btn pg-btn-primary">
+                <Plus size={16} /> Cadastrar seu Projeto
+              </Link>
             </div>
           )}
           {fase === 'encerrada' && (

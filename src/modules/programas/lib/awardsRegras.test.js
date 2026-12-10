@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AWARDS_LIMITE_ARQUIVO, AWARDS_LIMITE_VIDEO, AWARDS_PERGUNTAS } from '../../../config/programas.js';
 import {
-  erroDoArquivo, erroDoVideo, erroDoVoto, faltandoNoProjeto, nomeDoProjeto, hojeEmBrasilia, podeInscrever, podeReiniciarPremiacao, rankingDaCategoria,
+  erroDoArquivo, erroDoVideo, erroDoVoto, faltandoNoProjeto, nomeDoProjeto, hojeEmBrasilia, podeCadastrarAgora, podeInscrever, podeReiniciarPremiacao, rankingDaCategoria,
   notaDaComissao, notaDaVotacao, notaFinal,
   ordemDaRevelacao, podioCompleto,
   situacaoInscricoes, tipoDoArquivo,
@@ -29,6 +29,15 @@ test('fora do prazo, só quem avalia e os admins dos Programas cadastram', () =>
   assert.equal(podeInscrever(comum, { programas: 'comercial' }, '2026-12-05'), false);
   assert.equal(podeInscrever(lucas, {}, '2026-11-13'), true);
   assert.equal(podeInscrever(comum, { programas: 'admin' }, '2026-11-13'), true);
+});
+
+test('na votação, só cadastra com o cadastro aberto, e qualquer pessoa, fora do prazo', () => {
+  const votacao = { fase: 'votacao', cadastro_aberto: false };
+  assert.equal(podeCadastrarAgora(votacao, lucas, {}, '2026-12-10'), false);
+  assert.equal(podeCadastrarAgora({ ...votacao, cadastro_aberto: true }, comum, {}, '2026-12-10'), true);
+  assert.equal(podeCadastrarAgora({ fase: 'encerrada', cadastro_aberto: true }, comum, {}, '2026-12-10'), false);
+  assert.equal(podeCadastrarAgora({ fase: 'validacao', cadastro_aberto: true }, comum, {}, '2026-12-10'), false);
+  assert.equal(podeCadastrarAgora({ fase: 'validacao' }, comum, {}, '2026-11-20'), true);
 });
 
 test('a categoria e as 8 perguntas são obrigatórias, em branco não conta', () => {

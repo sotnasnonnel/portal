@@ -205,11 +205,11 @@ export async function trocarVideo(projeto, arquivo, onProgresso) {
 export async function buscarEstado() {
   const { data, error } = await supabase
     .from('programas_awards_estado')
-    .select('fase, max_finalistas, mudou_em')
+    .select('fase, max_finalistas, mudou_em, cadastro_aberto')
     .eq('id', 1)
     .maybeSingle();
   if (error) throw new Error(`Não foi possível carregar a fase do prêmio: ${error.message}`);
-  return data || { fase: 'validacao', max_finalistas: 6, mudou_em: null };
+  return data || { fase: 'validacao', max_finalistas: 6, mudou_em: null, cadastro_aberto: false };
 }
 
 /** Ids dos projetos na votação. Nas inscrições, a tabela está vazia. */
@@ -226,6 +226,9 @@ async function chamar(funcao, parametros) {
 }
 
 export const mudarFase = (fase) => chamar('awards_mudar_fase', { p_fase: fase });
+
+/** Liga ou desliga o cadastro durante a votação: o projeto novo entra direto nela. */
+export const abrirCadastro = (aberto) => chamar('awards_abrir_cadastro', { p_aberto: aberto });
 
 /** Apaga votos e pódio, tira os projetos da votação e volta às inscrições. O banco só deixa antes de 16/11. */
 export const reiniciarPremiacao = () => chamar('awards_reiniciar_premiacao');

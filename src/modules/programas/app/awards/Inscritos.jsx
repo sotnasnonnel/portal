@@ -7,7 +7,7 @@ import {
   AWARDS_PESO_VOTACAO, ehAvaliadorAwards, percentual,
 } from '../../../../config/programas';
 import {
-  buscarEstado, buscarResultado, confirmarPodio, listarNotas, listarPodio, listarProjetos, mudarFase,
+  abrirCadastro, buscarEstado, buscarResultado, confirmarPodio, listarNotas, listarPodio, listarProjetos, mudarFase,
   reiniciarPremiacao,
 } from '../../lib/awards';
 import {
@@ -95,6 +95,7 @@ export default function ProjetosInscritos() {
             inscritos={AWARDS_CATEGORIAS.map((c) => `${c.label} ${contar(c.valor)}`)}
             semVotos={!resultado.some((r) => r.eleitores > 0)}
             onMudar={(nova) => executar(() => mudarFase(nova))}
+            onCadastro={(aberto) => executar(() => abrirCadastro(aberto))}
             onReiniciar={() => executar(reiniciarPremiacao)}
           />
 
@@ -220,8 +221,8 @@ function BotaoConfirmar({ rotulo, pergunta, primario = false, onConfirmar }) {
   );
 }
 
-function PainelFase({ estado, inscritos, semVotos, onMudar, onReiniciar }) {
-  const { fase, mudou_em: mudouEm } = estado;
+function PainelFase({ estado, inscritos, semVotos, onMudar, onCadastro, onReiniciar }) {
+  const { fase, mudou_em: mudouEm, cadastro_aberto: cadastroAberto } = estado;
   const podeReiniciar = podeReiniciarPremiacao();
   return (
     <section className="pg-card">
@@ -233,6 +234,7 @@ function PainelFase({ estado, inscritos, semVotos, onMudar, onReiniciar }) {
       <p className="pg-aw-dica">
         Inscritos: {inscritos.join(' · ')}
         {mudouEm && fase !== 'validacao' && ` · desde ${new Date(mudouEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`}
+        {fase === 'votacao' && (cadastroAberto ? ' · cadastro aberto' : ' · cadastro fechado')}
       </p>
       <div className="pg-acoes" style={{ marginTop: 12 }}>
         {fase === 'validacao' && (
@@ -249,6 +251,19 @@ function PainelFase({ estado, inscritos, semVotos, onMudar, onReiniciar }) {
               pergunta="Ninguém mais vota. Encerrar?"
               onConfirmar={() => onMudar('encerrada')}
             />
+            {cadastroAberto ? (
+              <BotaoConfirmar
+                rotulo="Fechar cadastro"
+                pergunta="Ninguém mais cadastra projeto novo. A votação continua. Fechar?"
+                onConfirmar={() => onCadastro(false)}
+              />
+            ) : (
+              <BotaoConfirmar
+                rotulo="Abrir cadastro"
+                pergunta="Qualquer pessoa volta a poder cadastrar projeto, e o projeto novo entra direto na votação. Os votos já dados continuam. Abrir?"
+                onConfirmar={() => onCadastro(true)}
+              />
+            )}
             {semVotos && (
               <BotaoConfirmar
                 rotulo="Voltar para as inscrições"
