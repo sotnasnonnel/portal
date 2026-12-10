@@ -60,7 +60,7 @@ describe('validação e planilha de recarga', () => {
     const r = linhasRecarga({ lancamentos: [item(), item({ id: 'z', colaborador_nome: 'Sem Dados' })], dados });
     expect(r.linhas[0].slice(0, 3)).toEqual(['45.420.053/0001-08', 'FULANO DE TAL', '123.456.789-01']);
     expect(r.linhas[0][13]).toBe(2500);
-    expect(r.pendentes).toEqual([{ nome: 'Sem Dados', faltas: ['data de nascimento'] }]);
+    expect(r.pendentes).toEqual([{ nome: 'Sem Dados', faltas: ['CPF', 'data de nascimento'] }]);
   });
 
   it('nomes dos arquivos', () => {

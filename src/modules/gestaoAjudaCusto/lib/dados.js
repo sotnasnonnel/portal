@@ -59,10 +59,25 @@ export const fecharCompetencia = (mes, fechar, motivo = null) =>
 // Concessões
 // ---------------------------------------------------------------------------
 
+// Colunas que o gestor também pode ler. CPF, código RM e centro de custo só o
+// DP lê, pela RPC ac_concessoes_cadastro (supabase_migration_ajuda_custo_seguranca.sql).
+const COLS_CONCESSAO = 'id, solicitacao_id, numero_requisicao, colaborador_id, gestor_id, empresa, obra, '
+  + 'data_inicio, data_final, alimentacao, mobilidade, moradia, valor_mensal, valor_primeira, status, '
+  + 'substituida_por, motivo_status, aprovada_em, criado_em, atualizado_em, origem';
+
+/** Concessões com o cadastro de pagamento (só DP). */
 export async function listarConcessoes() {
-  const { data, error } = await supabase.from('ac_concessoes').select('*').order('criado_em', { ascending: false });
+  const [{ data, error }, cadastro] = await Promise.all([
+    supabase.from('ac_concessoes').select(COLS_CONCESSAO).order('criado_em', { ascending: false }),
+    rpc('ac_concessoes_cadastro', {}, 'Falha ao carregar o cadastro das concessões.'),
+  ]);
   falhou(error, 'Falha ao carregar as concessões.');
-  return comNomes(data || []);
+  const porId = new Map((cadastro || []).map((c) => [c.id, c]));
+  const linhas = (data || []).map((c) => {
+    const x = porId.get(c.id);
+    return { ...c, cpf: x?.cpf ?? null, codigo_rm: x?.codigo_rm ?? null, centro_custo: x?.centro_custo ?? null };
+  });
+  return comNomes(linhas);
 }
 
 export const atualizarConcessao = ({ id, empresa, obra, cpf, codigoRm, centroCusto }) =>
@@ -91,7 +106,7 @@ export const reprocessarRequisicao = (solicitacaoId) =>
 export async function listarLancamentos(mes, { somenteMeus = false, gestorId = null } = {}) {
   let q = supabase
     .from('ac_lancamentos')
-    .select('*, concessao:ac_concessoes(id, numero_requisicao, solicitacao_id, data_inicio, data_final, valor_mensal, valor_primeira, cpf, codigo_rm, centro_custo)')
+    .select('*, concessao:ac_concessoes(id, numero_requisicao, solicitacao_id, data_inicio, data_final, valor_mensal, valor_primeira)')
     .eq('competencia', mes)
     .order('criado_em');
   if (somenteMeus && gestorId) q = q.eq('gestor_id', gestorId);

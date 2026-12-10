@@ -75,7 +75,7 @@ export function pendenciasTxt(l) {
 /** O que falta para o item entrar na planilha de recarga. `dados` = { cpf, data_nascimento }. */
 export function pendenciasRecarga(l, dados = {}) {
   const faltas = [];
-  if (digitos(dados.cpf ?? l.concessao?.cpf).length !== 11) faltas.push('CPF');
+  if (digitos(dados.cpf).length !== 11) faltas.push('CPF');
   if (!dados.data_nascimento) faltas.push('data de nascimento');
   if (!(Number(l.valor) > 0)) faltas.push('valor maior que zero');
   return faltas;
@@ -182,7 +182,7 @@ export function linhasRecarga({ lancamentos, dados = new Map(), rm = {} }) {
     const faltas = pendenciasRecarga(l, d);
     if (faltas.length) pendentes.push({ nome: l.colaborador_nome, faltas });
     const nasc = d.data_nascimento ? new Date(`${d.data_nascimento}T12:00:00`) : null;
-    linhas.push([p.cnpjRecarga, textoRm(l.colaborador_nome), cpfFormatado(d.cpf ?? l.concessao?.cpf), nasc,
+    linhas.push([p.cnpjRecarga, textoRm(l.colaborador_nome), cpfFormatado(d.cpf), nasc,
       null, null, null, null, null, null, null, null, null, round2(l.valor), null]);
     total += Number(l.valor) || 0;
   });

@@ -269,9 +269,9 @@ export function useRequisicaoForm() {
    * função proposta numa Movimentação), os aprovadores certos entram e saem.
    *
    * A troca das etapas + volta para 'pendente' é atômica na RPC, que revalida
-   * dono e status no banco. A pré-checagem de status aqui é só para falhar
-   * cedo, ANTES de gravar os ajustes, se alguém decidiu enquanto o modal estava
-   * aberto — quem decide de verdade é a RPC.
+   * dono e status no banco, e vem antes de gravar os ajustes. A pré-checagem
+   * de status aqui é só para falhar cedo se alguém decidiu enquanto o modal
+   * estava aberto — quem decide de verdade é a RPC.
    */
   const editarRequisicao = useCallback(async ({
     solicitacaoId, tipo, motivo = null, colaboradorId = null, funcaoAlvo = null, foraDoQuadro = false,
@@ -285,36 +285,40 @@ export function useRequisicaoForm() {
       throw new Error('Esta requisição não está mais em andamento — não é possível editá-la. Atualize a página.');
     }
 
-    // 1) grava os ajustes ANTES de recalcular a cadeia (a alçada depende deles).
-    // Pedimos a linha de volta (.select) e exigimos que venha: quando a RLS
-    // barra um UPDATE, o Postgres NÃO devolve erro — devolve zero linhas.
-    if (detalheTabela && detalhe) {
-      const { data, error } = await supabase
-        .from(detalheTabela).update(detalhe).eq('solicitacao_id', solicitacaoId)
-        .select('solicitacao_id');
-      if (error) throw error;
-      if (!data?.length) throw new Error('Não foi possível salvar os ajustes: você não tem permissão para editar esta requisição.');
-    }
-    if (envelopePatch) {
-      const { data, error } = await supabase
-        .from('solicitacoes_rh').update(envelopePatch).eq('id', solicitacaoId)
-        .select('id');
-      if (error) throw error;
-      if (!data?.length) throw new Error('Não foi possível salvar os ajustes: você não tem permissão para editar esta requisição.');
-    }
-
-    // 2) reconstrói a cadeia (fluxo configurado + alçada §5) para o conteúdo novo.
+    // 1) reconstrói a cadeia (fluxo configurado + alçada §5) para o conteúdo
+    // novo. A alçada sai do formulário (funcaoAlvo), não do banco.
     const base = await resolverCadeia(tipo);
     const { ids, nomePorId, alcada } = await aplicarAlcadaGC(base, {
       tipo, alvoId: colaboradorId, funcaoAlvo: funcaoAlvo ?? funcaoDaEquipe(colaboradorId), foraDoQuadro,
     });
     const linhas = montarEtapasDeConfig(solicitacaoId, ids, user.id, nomePorId);
 
-    // 3) troca atômica das etapas + volta para 'pendente' + rastro da edição.
+    // 2) troca atômica das etapas + volta para 'pendente' + rastro da edição.
+    // Vem ANTES de gravar os ajustes: o banco trava o detalhe de requisição já
+    // aprovada por alguém (ex.: ajudas_custo_trava), e só depois da troca as
+    // aprovações antigas deixam de existir.
     const { error: eRpc } = await supabase.rpc('reenviar_requisicao_rh', {
       p_sol: solicitacaoId, p_etapas: linhas, p_motivo: motivo,
     });
     if (eRpc) throw eRpc;
+
+    // 3) grava os ajustes. Pedimos a linha de volta (.select) e exigimos que
+    // venha: quando a RLS barra um UPDATE, o Postgres NÃO devolve erro —
+    // devolve zero linhas.
+    if (detalheTabela && detalhe) {
+      const { data, error } = await supabase
+        .from(detalheTabela).update(detalhe).eq('solicitacao_id', solicitacaoId)
+        .select('solicitacao_id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('A aprovação recomeçou, mas os ajustes não foram salvos: você não tem permissão para editar esta requisição.');
+    }
+    if (envelopePatch) {
+      const { data, error } = await supabase
+        .from('solicitacoes_rh').update(envelopePatch).eq('id', solicitacaoId)
+        .select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('A aprovação recomeçou, mas os ajustes não foram salvos: você não tem permissão para editar esta requisição.');
+    }
 
     auditarAlcada(solicitacaoId, tipo, alcada);
     notificarAprovadorSolic(solicitacaoId);   // avisa o 1º aprovador da cadeia nova
