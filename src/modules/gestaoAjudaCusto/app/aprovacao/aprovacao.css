@@ -1,0 +1,43 @@
+/* Aprovação mensal do gestor. Tabela vira cartões no celular. */
+
+.acap-resumo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  font-size: var(--font-size-sm); color: var(--color-text-secondary);
+}
+.acap-resumo b { color: var(--color-text-primary, inherit); font-size: var(--font-size-lg); }
+
+.acap-tabela td.acap-check, .acap-tabela th.acap-check { text-align: center; width: 1%; white-space: nowrap; }
+.acap-quebra { font-size: var(--font-size-xs); color: var(--muted); margin-top: 2px; }
+.acap-ajustado {
+  display: inline-block; margin-top: 2px;
+  font-size: var(--font-size-2xs); font-weight: var(--fw-semibold);
+  color: var(--tone-andamento-fg); background: var(--tone-andamento-bg);
+  padding: 1px 6px; border-radius: 6px;
+}
+.acap-tabela tr.acap-marcado td { background: var(--tone-erro-bg); }
+
+.acap-decisao {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border-top: 1px solid var(--color-border-light);
+}
+.acap-decisao-botoes { display: flex; flex-wrap: wrap; gap: var(--ctl-gap); }
+.acap-decisao-botoes .btn { min-height: var(--ctl-h-lg); }
+
+.acap-vazio-titulo { font-size: var(--font-size-lg); font-weight: var(--fw-semibold); margin-bottom: 6px; }
+
+@media (max-width: 640px) {
+  .acap-tabela thead { display: none; }
+  .acap-tabela, .acap-tabela tbody, .acap-tabela tr, .acap-tabela td { display: block; width: 100%; }
+  .acap-tabela tr {
+    border: 1px solid var(--color-border-light); border-radius: var(--card-radius);
+    margin: 0 0 10px; padding: 8px 4px; background: var(--color-bg-white);
+  }
+  .acap-tabela td { border: 0 !important; padding: 4px 12px; text-align: left !important; }
+  .acap-tabela td[data-rotulo]::before {
+    content: attr(data-rotulo); display: block;
+    font-size: var(--font-size-2xs); color: var(--muted); text-transform: uppercase; letter-spacing: var(--ls-wide);
+  }
+  .acap-tabela td.acap-check { width: 100%; }
+  .acap-tabela td.acap-check label { min-height: var(--touch-min); }
+  .acap-decisao-botoes .btn { width: 100%; justify-content: center; }
+}

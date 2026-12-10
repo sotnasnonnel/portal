@@ -1,0 +1,31 @@
+/* Auditoria da Gestão de Ajuda de Custo. Tokens em src/styles/ui.css. */
+
+.ac-aud-toolbar { flex: 1; }
+.ac-aud-toolbar .form-select { width: auto; min-width: 170px; }
+.ac-aud-nota { margin: 0; padding: 8px 16px; }
+
+/* Linha do tempo: data à esquerda, um traço vertical liga os eventos. */
+.ac-aud-linha { list-style: none; margin: 0; padding: 8px 16px 16px; }
+.ac-aud-item {
+  display: grid; grid-template-columns: 140px 1fr; gap: 16px;
+  padding: 10px 0; border-bottom: 1px solid var(--color-border-light);
+}
+.ac-aud-item:last-child { border-bottom: 0; }
+.ac-aud-quando { font-size: var(--font-size-xs); color: var(--color-text-secondary); padding-top: 2px; }
+.ac-aud-corpo { border-left: 2px solid var(--color-border-light); padding-left: 14px; min-width: 0; }
+.ac-aud-item--lote .ac-aud-corpo { border-left-color: var(--color-secondary); }
+.ac-aud-item--lancamento .ac-aud-corpo { border-left-color: var(--color-primary); }
+.ac-aud-item--concessao .ac-aud-corpo { border-left-color: var(--color-success); }
+.ac-aud-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--font-size-sm); }
+
+.ac-aud-detalhe {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0;
+  font-size: var(--font-size-xs);
+}
+.ac-aud-detalhe div { display: flex; gap: 4px; min-width: 0; }
+.ac-aud-detalhe dt { color: var(--color-text-muted); font-weight: var(--fw-semibold, 600); }
+.ac-aud-detalhe dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .ac-aud-item { grid-template-columns: 1fr; gap: 4px; }
+}

@@ -1,0 +1,49 @@
+/* Lotes de pagamento da Ajuda de Custo. */
+
+.aclt-montagem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.aclt-montagem > .table-container { min-width: 0; }
+
+.aclt-painel { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.aclt-painel h3 { margin: 0; font-size: var(--font-size-lg); }
+.aclt-painel .btn { width: 100%; justify-content: center; min-height: var(--ctl-h-lg); }
+.aclt-total { font-size: var(--font-size-2xl); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+
+.aclt-filtros { display: flex; flex-wrap: wrap; gap: var(--ctl-gap); align-items: flex-end; }
+.aclt-filtros .form-select { min-width: 160px; }
+.aclt-filtro { display: flex; flex-direction: column; gap: 4px; font-size: var(--font-size-xs); color: var(--color-text-secondary); font-weight: var(--fw-semibold); }
+
+.aclt-bloqueio { font-size: var(--font-size-xs); color: var(--tone-erro-fg); }
+.aclt-pendencia { font-size: var(--font-size-xs); color: var(--tone-andamento-fg); }
+.data-table tr.aclt-bloqueada td { color: var(--color-text-muted); }
+
+.aclt-acoes { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+
+.aclt-lista-pend { margin: 8px 0 0; padding-left: 18px; font-size: var(--font-size-sm); }
+.aclt-lista-pend li { margin-bottom: 4px; }
+
+.aclt-arquivos { list-style: none; margin: 12px 0; padding: 0; border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius); }
+.aclt-arquivos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--color-border-light); font-size: var(--font-size-sm); }
+.aclt-arquivos li:last-child { border-bottom: 0; }
+.aclt-arquivos li > div { min-width: 0; overflow-wrap: anywhere; }
+
+.aclt-conta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 16px; margin: 12px 0; }
+
+.aclt-rejeitar { max-height: 50vh; overflow: auto; border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius); }
+.aclt-rejeitar label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--color-border-light); cursor: pointer; font-size: var(--font-size-sm); }
+.aclt-rejeitar label:last-child { border-bottom: 0; }
+.aclt-rejeitar label span:last-child { margin-left: auto; }
+
+.aclt-param summary { cursor: pointer; font-weight: var(--fw-semibold); font-size: var(--font-size-md); }
+.aclt-param[open] summary { margin-bottom: 12px; }
+.aclt-param-rodape { display: flex; justify-content: flex-end; gap: var(--ctl-gap); margin-top: 12px; }
+
+@media (max-width: 960px) {
+  .aclt-montagem { grid-template-columns: 1fr; }
+  .aclt-painel { position: static; }
+}
+.aclt-param .pj-form-grid + .pj-check { margin-top: 12px; }

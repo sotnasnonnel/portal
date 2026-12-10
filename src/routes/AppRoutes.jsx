@@ -30,6 +30,7 @@ import { podeVerTorre } from '../config/torre';
 import PlrShell from '../modules/plr/app/components/AppShell';
 import { podeVerPlr, podeEditarPlr, rotaInicialPlr, veSetoresPlr } from '../config/plr';
 import { podeAcessarFechamentoPj } from '../config/fechamentoPj';
+import { podeAcessarGestaoAjudaCusto, ehDpAjudaCusto, ROTA_GESTAO_AJUDA_CUSTO } from '../config/gestaoAjudaCusto';
 import { isAusenciaRh, veAprovacoes, veAusenciaTodos } from '../config/ausenciaProgramada';
 import { veFeed } from '../config/feed';
 import { TourProvider } from '../components/Tour/TourContext';
@@ -116,6 +117,18 @@ const ConsultaFolga = lazyPagina(() => import('../pages/FolgaCampo/ConsultaFolga
 const AdicionalAusencias = lazyPagina(() => import('../pages/AdicionalAusencia/AdicionalAusencias'));
 // Fechamento PJ — fechamento mensal dos prestadores PJ, também dentro da Gestão de Pessoas.
 const FechamentoPjShell = lazyPagina(() => import('../modules/fechamentoPj/app/components/FechamentoPjShell'));
+// Gestão de Ajuda de Custo (Gestão de Pessoas): config/gestaoAjudaCusto.js.
+const AcShell = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/components/AjudaCustoShell'));
+const AcPainel = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/painel/Painel'));
+const AcConferencia = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/conferencia/Conferencia'));
+const AcConcessoes = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/concessoes/Concessoes'));
+const AcAprovacao = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/aprovacao/Aprovacao'));
+const AcPrazos = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/prazos/Prazos'));
+const AcLotes = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/lotes/Lotes'));
+const AcComunicacoes = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/comunicacoes/Comunicacoes'));
+const AcAuditoria = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/auditoria/Auditoria'));
+const AcHistorico = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/historico/Historico'));
+const AcFechamento = lazyPagina(() => import('../modules/gestaoAjudaCusto/app/fechamento/Fechamento'));
 const PjFolha = lazyPagina(() => import('../modules/fechamentoPj/app/folha/page'));
 const PjPrestadores = lazyPagina(() => import('../modules/fechamentoPj/app/prestadores/page'));
 const PjPrestador = lazyPagina(() => import('../modules/fechamentoPj/app/prestadores/detalhe'));
@@ -426,6 +439,15 @@ function FechamentoPjRoute({ children }) {
   return children;
 }
 
+// Gestão de Ajuda de Custo: DP (Gerenciar acessos) vê tudo; gestor só a
+// aprovação mensal. Gate de UI — quem protege é a RLS (app_private.ac_eh_dp).
+function GestaoAjudaCustoRoute({ children, soDp = false }) {
+  const { user } = useAuth();
+  if (!podeAcessarGestaoAjudaCusto(user)) return <Navigate to="/home" replace />;
+  if (soDp && !ehDpAjudaCusto(user)) return <Navigate to={`${ROTA_GESTAO_AJUDA_CUSTO}/aprovacao`} replace />;
+  return children;
+}
+
 // Ausência Programada e Folga de Campo: o pedido é aberto a todo logado (sem
 // ModuleRoute dp). A fila e a equipe são de quem tem cargo de gestão; o painel,
 // do RH. Gates de UI — o banco filtra por aprovador, subárvore e
@@ -617,6 +639,7 @@ export default function AppRoutes() {
           {/* Avisos: todo logado lê e publica; as RPCs barram quem está inativo
               e só deixam o autor (ou a moderação) editar e apagar. */}
           <Route path="/avisos" element={<ProtectedRoute><LazyPage><Avisos /></LazyPage></ProtectedRoute>} />
+
           <Route path="/avisos/novo" element={<ProtectedRoute><LazyPage><EditorAviso /></LazyPage></ProtectedRoute>} />
           <Route path="/avisos/:id" element={<ProtectedRoute><LazyPage><AvisoPagina /></LazyPage></ProtectedRoute>} />
           <Route path="/avisos/:id/editar" element={<ProtectedRoute><LazyPage><EditorAviso /></LazyPage></ProtectedRoute>} />
@@ -789,6 +812,31 @@ export default function AppRoutes() {
               <Route path="relatorios" element={<LazyPage><PjRelatorios /></LazyPage>} />
               <Route path="historico" element={<LazyPage><PjHistorico /></LazyPage>} />
               <Route path="configuracoes" element={<LazyPage><PjConfiguracoes /></LazyPage>} />
+            </Route>
+
+            {/* Gestão de Ajuda de Custo. A casca guarda a competência em exibição. */}
+            <Route
+              path={ROTA_GESTAO_AJUDA_CUSTO}
+              element={
+                <ModuleRoute module="dp">
+                  <GestaoAjudaCustoRoute>
+                    <LazyPage>
+                      <AcShell />
+                    </LazyPage>
+                  </GestaoAjudaCustoRoute>
+                </ModuleRoute>
+              }
+            >
+              <Route index element={<GestaoAjudaCustoRoute soDp><LazyPage><AcPainel /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="conferencia" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcConferencia /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="concessoes" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcConcessoes /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="aprovacao" element={<LazyPage><AcAprovacao /></LazyPage>} />
+              <Route path="prazos" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcPrazos /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="lotes" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcLotes /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="comunicacoes" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcComunicacoes /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="auditoria" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcAuditoria /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="historico" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcHistorico /></LazyPage></GestaoAjudaCustoRoute>} />
+              <Route path="fechamento" element={<GestaoAjudaCustoRoute soDp><LazyPage><AcFechamento /></LazyPage></GestaoAjudaCustoRoute>} />
             </Route>
 
             {/* Para conhecimento: a RPC devolve só os avisos da própria pessoa. */}

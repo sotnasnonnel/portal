@@ -2,10 +2,11 @@ import {
   LayoutDashboard, ClipboardCheck, Users, CalendarClock, UserPlus, List, CalendarDays,
   FileText, Network, Coins, PlusCircle, Workflow, Clock, ShieldAlert, ScrollText,
   Receipt, Briefcase, Building2, FileBarChart, History, Settings, CalendarRange, HardHat,
-  CalendarPlus, UserSearch,
+  CalendarPlus, UserSearch, HandCoins, FolderOutput, Mail, BadgeCheck, CalendarCheck,
 } from 'lucide-react';
 import { isHorasExtrasDp } from '../../config/horasExtras';
 import { podeAcessarFechamentoPj, ROTA_FECHAMENTO_PJ } from '../../config/fechamentoPj';
+import { ehDpAjudaCusto, podeAcessarGestaoAjudaCusto, ROTA_GESTAO_AJUDA_CUSTO } from '../../config/gestaoAjudaCusto';
 import { isAusenciaRh, veAprovacoes, veAusenciaTodos } from '../../config/ausenciaProgramada';
 import { MODULOS_AUSENCIA, MOD_AUSENCIA } from '../../config/modulosAusencia';
 import {
@@ -54,6 +55,33 @@ const grupoFechamentoPj = {
     { label: 'Configurações', Icon: Settings, href: `${ROTA_FECHAMENTO_PJ}/configuracoes` },
   ],
 };
+
+// Gestão de Ajuda de Custo: o DP vê a gestão inteira; o gestor, só a aprovação
+// mensal da equipe dele (config/gestaoAjudaCusto.js).
+function grupoGestaoAjudaCusto(user) {
+  const R = ROTA_GESTAO_AJUDA_CUSTO;
+  const aprovacao = { label: 'Aprovação mensal', Icon: BadgeCheck, href: `${R}/aprovacao` };
+  return {
+    group: true,
+    key: 'gestaoAjudaCusto',
+    label: 'Gestão de Ajuda de Custo',
+    Icon: HandCoins,
+    items: ehDpAjudaCusto(user)
+      ? [
+        { label: 'Painel', Icon: LayoutDashboard, href: R, exato: true },
+        { label: 'Conferência do mês', Icon: ClipboardCheck, href: `${R}/conferencia` },
+        { label: 'Concessões', Icon: FileText, href: `${R}/concessoes` },
+        aprovacao,
+        { label: 'Fechamento mensal', Icon: CalendarCheck, href: `${R}/fechamento` },
+        { label: 'Prazos e alertas', Icon: CalendarClock, href: `${R}/prazos` },
+        { label: 'Lotes e arquivos', Icon: FolderOutput, href: `${R}/lotes` },
+        { label: 'Comunicações', Icon: Mail, href: `${R}/comunicacoes` },
+        { label: 'Histórico 2026', Icon: History, href: `${R}/historico` },
+        { label: 'Auditoria', Icon: ScrollText, href: `${R}/auditoria` },
+      ]
+      : [aprovacao],
+  };
+}
 
 // Ícone do módulo — fica aqui, e não no descritor, para o config não depender
 // de lucide-react.
@@ -163,6 +191,7 @@ const ROTAS_AREA = [
   [ROTA_ADICIONAL, 'adicionais'],
   ['/admin/horas-extras', 'horasExtras'],
   [ROTA_FECHAMENTO_PJ, 'fechamentoPj'],
+  [ROTA_GESTAO_AJUDA_CUSTO, 'gestaoAjudaCusto'],
   ['/admin/cadastro', 'colaboradores'],
   ['/admin/listagem', 'colaboradores'],
   ['/admin/candidatos', 'colaboradores'],
@@ -194,6 +223,7 @@ const CARTAO_AREA = {
   consultas: { Icon: Network, desc: 'Organograma e ajustes de valores.', cta: 'Abrir consultas' },
   horasExtras: { Icon: Clock, desc: 'Tratamento das horas extras pelo DP, prazos e auditoria.', cta: 'Abrir horas extras' },
   fechamentoPj: { Icon: Receipt, desc: 'Folha dos prestadores PJ, termos e pagamento no TOTVS.', cta: 'Abrir fechamento PJ' },
+  gestaoAjudaCusto: { Icon: HandCoins, desc: 'Concessões aprovadas, conferência do mês, aprovação do gestor e arquivos de pagamento.', cta: 'Abrir ajuda de custo' },
   ...Object.fromEntries(MODULOS_AUSENCIA.map((m) => [
     m.navKey,
     { Icon: ICONE_MODULO[m.navKey], desc: m.descricaoCartao, cta: m.ctaCartao },
@@ -322,6 +352,7 @@ export function navSections({ perfil, user, pendencias = 0, requisicoes = 0, are
   if (veAdicionais(user)) secoes.push(grupoAdicional(user));
   if (isHorasExtrasDp(user)) secoes.push(grupoHorasExtras);
   if (podeAcessarFechamentoPj(user)) secoes.push(grupoFechamentoPj);
+  if (podeAcessarGestaoAjudaCusto(user)) secoes.push(grupoGestaoAjudaCusto(user));
   if (area && secoes.some((s) => s.key === area)) return secoes.filter((s) => s.key === area);
   return secoes;
 }

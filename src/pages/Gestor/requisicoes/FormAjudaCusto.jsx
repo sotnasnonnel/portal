@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Loader2, AlertTriangle, Paperclip, X } from 'lucide-react';
+import { Wallet, Loader2, AlertTriangle, Paperclip, X, CalendarClock } from 'lucide-react';
 import { supabase } from '../../../services/supabase';
 import { useRequisicaoForm } from './useRequisicaoForm';
 import {
@@ -134,6 +134,14 @@ export default function FormAjudaCusto() {
     if (c.tipo === 'moeda') {
       return <CurrencyInput value={val} onChange={(v) => set(c.id, v)} />;
     }
+    if (c.tipo === 'select') {
+      return (
+        <select className="form-select" value={val ?? ''} onChange={(e) => set(c.id, e.target.value)}>
+          <option value="">Selecione...</option>
+          {c.opcoes.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      );
+    }
     return (
       <input className="form-input"
         type={c.tipo === 'number' ? 'number' : c.tipo === 'date' ? 'date' : 'text'}
@@ -156,6 +164,9 @@ export default function FormAjudaCusto() {
         </div>
 
         <form onSubmit={onSubmit} style={{ padding: 'var(--space-xl)' }}>
+          <div className="sol-card-resumo tom-pendente" style={{ marginBottom: 'var(--space-lg)' }}>
+            <CalendarClock size={14} /> Solicite a ajuda de custo até o dia 20 de cada mês.
+          </div>
           {faltando.length > 0 && (
             <div className="sol-card-resumo tom-reprovada" style={{ marginBottom: 'var(--space-lg)' }}>
               Preencha os campos obrigatórios destacados ({faltando.length}).
@@ -186,6 +197,7 @@ export default function FormAjudaCusto() {
                 {c.label}{c.obrigatorio && <span className="required"> *</span>}
               </label>
               {renderCampo(c)}
+              {c.dica && <span className="form-hint">{c.dica}</span>}
               {faltando.includes(c.id) && <span className="contratacao-erro">Obrigatório</span>}
             </div>
           ))}

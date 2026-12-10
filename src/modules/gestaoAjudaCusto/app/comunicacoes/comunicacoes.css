@@ -1,0 +1,18 @@
+/* Comunicações da Ajuda de Custo. */
+
+.accm-filtros { display: flex; flex-wrap: wrap; gap: var(--ctl-gap); align-items: center; }
+.accm-filtros .form-select { min-width: 170px; }
+
+.accm-erro { font-size: var(--font-size-xs); color: var(--tone-erro-fg); max-width: 360px; white-space: normal; }
+.accm-email { word-break: break-all; }
+
+.accm-previa {
+  border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius);
+  background: var(--neutral-bg); padding: 16px; max-width: 640px;
+  font-size: var(--font-size-sm); line-height: var(--lh-relaxed);
+}
+.accm-previa-assunto { font-weight: var(--fw-semibold); font-size: var(--font-size-md); margin-bottom: 10px; }
+.accm-previa p { margin: 0 0 8px; color: var(--color-text-primary); }
+.accm-previa ul { margin: 0 0 8px; padding-left: 18px; }
+.accm-previa .accm-destaque { color: var(--tone-andamento-fg); font-weight: var(--fw-semibold); }
+.accm-campo { background: var(--tone-aberto-bg); color: var(--tone-aberto-fg); padding: 0 4px; border-radius: 4px; }

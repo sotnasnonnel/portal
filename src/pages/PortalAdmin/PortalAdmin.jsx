@@ -55,6 +55,13 @@ const PROGRAMAS_ROLES = [
 // setor do gestor vem de plr_setor_gestores, no banco: "Gestor" para quem não está
 // lá vê só a própria linha. O super admin é admin, a menos que escolha "Gestor" ou
 // "Usuário" para si, para ver como a tela fica; "Sem papel" ou "Admin" o traz de volta.
+// Gestão de Ajuda de Custo (Gestão de Pessoas): "Admin" é o DP que opera a
+// gestão — confere, ajusta, gera lotes. Gestor não precisa de papel: aprova a
+// própria equipe pela hierarquia (config/gestaoAjudaCusto.js).
+const AJUDA_CUSTO_ROLES = [
+  ["", "Sem acesso"],
+  ["admin", "Admin (DP)"],
+];
 const PLR_ROLES = [
   ["", "Sem papel"],
   ["usuario", "Usuário (só o próprio)"],
@@ -86,7 +93,7 @@ export default function PortalAdmin() {
     setLoading(true);
     setErr("");
     const [colab, reemb, solic] = await Promise.all([
-      supabase.from("colaboradores").select("id, nome, email, perfil, rh_dp, organograma_consulta, valores_ajuste, setor_adm_acesso, ti_acesso, horas_role, financeiro_role, administrativo_role, programas_role, plr_role, auth_id, ativo").order("nome"),
+      supabase.from("colaboradores").select("id, nome, email, perfil, rh_dp, organograma_consulta, valores_ajuste, setor_adm_acesso, ti_acesso, horas_role, financeiro_role, administrativo_role, programas_role, plr_role, ajuda_custo_role, auth_id, ativo").order("nome"),
       supabase.from("reembolso_profiles").select("id, email, role"),
       supabase.from("solic_profiles").select("id, email, role"),
     ]);
@@ -126,6 +133,7 @@ export default function PortalAdmin() {
         admRole: c.administrativo_role ?? null,
         progRole: c.programas_role ?? null,
         plrRole: c.plr_role ?? null,
+        acRole: c.ajuda_custo_role ?? null,
         reembId: r?.id ?? null,
         reembRole: r?.role ?? null,
         solicId: s?.id ?? null,
@@ -199,6 +207,11 @@ export default function PortalAdmin() {
       const stored = value === "" ? null : value;
       res = await supabase.from("colaboradores").update({ programas_role: stored }).eq("id", row.colabId);
       patch = { progRole: stored };
+    } else if (app === "ajudaCusto") {
+      // "" (Sem acesso) vira NULL.
+      const stored = value === "" ? null : value;
+      res = await supabase.from("colaboradores").update({ ajuda_custo_role: stored }).eq("id", row.colabId);
+      patch = { acRole: stored };
     } else if (app === "plr") {
       // "" (Sem papel) vira NULL — a pessoa volta a seguir as chaves gerais.
       const stored = value === "" ? null : value;
@@ -487,6 +500,7 @@ export default function PortalAdmin() {
                 <th>Administrativo (setor) e TI</th>
                 <th>Programas</th>
                 <th>Resultados</th>
+                <th>Ajuda de Custo</th>
               </tr>
             </thead>
             <tbody>
@@ -573,11 +587,14 @@ export default function PortalAdmin() {
                   <td>
                     <RoleSelect row={row} app="plr" value={row.plrRole ?? ""} options={PLR_ROLES} hasAccess />
                   </td>
+                  <td>
+                    <RoleSelect row={row} app="ajudaCusto" value={row.acRole ?? ""} options={AJUDA_CUSTO_ROLES} hasAccess />
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="pa-empty-cell">
+                  <td colSpan={12} className="pa-empty-cell">
                     Ninguém encontrado.
                   </td>
                 </tr>

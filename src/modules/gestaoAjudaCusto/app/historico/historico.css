@@ -1,0 +1,59 @@
+/* Histórico 2026 e Fechamento mensal. Tokens em src/styles/ui.css. */
+
+.ac-hist-kpis { margin: 16px 0; }
+.ac-hist-toolbar { flex: 1; flex-wrap: wrap; }
+.ac-hist-toolbar .form-select { width: auto; min-width: 170px; }
+.ac-hist-toolbar .table-search { flex: 1; min-width: 220px; }
+.ac-hist-check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); white-space: nowrap; }
+
+.ac-hist-tabela td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ac-hist-paginacao {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--ctl-gap);
+  padding: 12px 16px; border-top: 1px solid var(--color-border-light);
+}
+.ac-hist-paginacao .pj-sub { margin-right: auto; }
+
+/* Fechamento mensal: situação de cada pessoa no comparativo. */
+.ac-fech-dif--mais { color: var(--tone-andamento-fg); font-weight: var(--fw-semibold); }
+.ac-fech-dif--menos { color: var(--tone-aberto-fg); font-weight: var(--fw-semibold); }
+.ac-fech-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-fech-filtro {
+  height: var(--ctl-h-sm); padding: 0 12px; border-radius: var(--ctl-h-sm);
+  border: 1px solid var(--border); background: #fff; color: var(--ink);
+  font-size: var(--font-size-sm); cursor: pointer;
+}
+.ac-fech-filtro.ativo { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Gráfico do Painel: total por mês (uma série, rótulo direto só no último e no maior). */
+.ac-graf { padding: 8px 16px 16px; }
+.ac-graf-area {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(28px, 1fr); align-items: end; gap: 2px;
+  height: 180px; border-bottom: 1px solid var(--color-border-light); position: relative;
+}
+.ac-graf-col { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; }
+.ac-graf-col:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ac-graf-barra { width: 70%; max-width: 36px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--blue); opacity: .85; }
+.ac-graf-barra--gestao { background: var(--terracotta); opacity: 1; }
+.ac-graf-col:hover .ac-graf-barra, .ac-graf-col:focus-visible .ac-graf-barra { opacity: 1; }
+.ac-graf-rot {
+  position: absolute; bottom: calc(var(--h) + 4px); left: 50%; transform: translateX(-50%);
+  font-size: var(--font-size-xs); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.ac-graf-dica {
+  display: none; position: absolute; bottom: calc(var(--h) + 8px); left: 50%; transform: translateX(-50%); z-index: 2;
+  background: var(--ink); color: #fff; border-radius: var(--radius-sm, 6px); padding: 6px 10px;
+  font-size: var(--font-size-xs); white-space: nowrap; pointer-events: none;
+}
+.ac-graf-col:hover .ac-graf-dica, .ac-graf-col:focus-visible .ac-graf-dica { display: block; }
+.ac-graf-col:hover .ac-graf-rot, .ac-graf-col:focus-visible .ac-graf-rot { visibility: hidden; }
+.ac-graf-eixo {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(28px, 1fr); gap: 2px;
+  font-size: var(--font-size-xs); color: var(--muted); text-align: center; padding-top: 4px;
+}
+.ac-graf-legenda { display: flex; gap: 16px; font-size: var(--font-size-xs); color: var(--muted); padding-top: 8px; }
+.ac-graf-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* Replicar de outro mês (Fechamento). */
+.ac-repl-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 8px; }
+.ac-repl-total { margin-left: auto; font-size: var(--font-size-sm); }

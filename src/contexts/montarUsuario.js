@@ -33,6 +33,8 @@ export function montarUsuario(colab, { plrAcesso = null, authId = null } = {}) {
     // papel — quem a tem pode ser admin ou atendente. O banco também barra.
     admReatribui: colab.administrativo_reatribui === true,
     programasRole: colab.programas_role || null,           // time comercial dos Programas
+    // DP da Gestão de Ajuda de Custo (config/gestaoAjudaCusto.js).
+    ajudaCustoRole: colab.ajuda_custo_role || null,
     // Capacidade avulsa, como admReatribui: abre SÓ a Consulta do
     // Organograma para quem não tem perfil de DP (ver config/organograma.js).
     organogramaConsulta: colab.organograma_consulta === true,

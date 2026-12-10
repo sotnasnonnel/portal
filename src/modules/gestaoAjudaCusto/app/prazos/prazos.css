@@ -1,0 +1,48 @@
+/* Prazos e avisos (Gestão de Ajuda de Custo). Tokens em src/styles/ui.css. */
+
+.ac-prazos .pj-cartao { margin-bottom: 16px; }
+.ac-prazos .pj-cartao h3 { display: flex; align-items: center; gap: 8px; }
+
+.ac-prazos-grade {
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .ac-prazos-grade { grid-template-columns: 1fr; }
+}
+.ac-prazos-grade .pj-cartao { margin-bottom: 0; }
+.ac-prazos-grade + .pj-cartao { margin-top: 16px; }
+
+.ac-prazos-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ctl-gap); margin-top: 12px; }
+.ac-prazos-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.ac-prazos-alertas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ac-prazos-alertas li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border: 1px solid var(--color-border-light); border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+.ac-prazos-alertas li.passou { opacity: 0.55; }
+
+.ac-email {
+  border: 1px solid var(--color-border-light); border-radius: var(--radius-md);
+  background: var(--neutral-bg, #f8fafc); overflow: hidden;
+}
+.ac-email-assunto {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px; border-bottom: 1px solid var(--color-border-light);
+  font-size: var(--font-size-sm); font-weight: var(--fw-semibold);
+}
+.ac-email-corpo { padding: 12px 14px; font-size: var(--font-size-sm); }
+.ac-email-corpo p { margin: 0 0 8px; color: var(--color-text-secondary); }
+.ac-email-corpo p:last-child { margin-bottom: 0; }
+
+.ac-prazos-botoes { display: flex; flex-wrap: wrap; gap: var(--ctl-gap); }
+.ac-aviso-editor { display: flex; flex-direction: column; gap: 10px; }
+.ac-aviso-editor textarea { font-family: inherit; }
+.ac-dest-nota { margin: 0 16px 8px; }
+.ac-dest-busca { display: flex; flex-direction: column; gap: 6px; margin: 0 16px 12px; max-width: 560px; }
+.ac-dest-sugestoes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius); }
+.ac-dest-sugestoes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--color-border-light); font-size: var(--font-size-sm); }
+.ac-dest-sugestoes li:last-child { border-bottom: 0; }

@@ -1,0 +1,28 @@
+/* Gestão de Ajuda de Custo. Usa o design system da Gestão de Pessoas
+   (Components.css) e as peças do Fechamento PJ (fechamentoPj.css); aqui só o
+   que é próprio desta área. Tokens em src/styles/ui.css. */
+
+.ac-cab {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.ac-cab .page-title { display: flex; align-items: center; gap: 10px; }
+.ac-cab-acoes { display: flex; align-items: center; gap: var(--ctl-gap); flex-wrap: wrap; }
+
+.badge.ac-badge-aberto { background: var(--tone-aberto-bg); color: var(--tone-aberto-fg); }
+.badge.ac-badge-aberto::before { background: var(--tone-aberto-fg); }
+
+/* Trilha de etapas do processo (Painel). */
+.ac-trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ac-trilha-passo {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: var(--ctl-h-sm); padding: 0 12px;
+  border-radius: var(--ctl-h-sm); border: 1px solid var(--border);
+  font-size: var(--font-size-sm); color: var(--muted); background: #fff;
+}
+.ac-trilha-passo.feito { background: var(--tone-ok-bg); color: var(--tone-ok-fg); border-color: transparent; }
+.ac-trilha-passo.atual { background: var(--tone-andamento-bg); color: var(--tone-andamento-fg); border-color: transparent; font-weight: var(--fw-semibold); }
+
+.ac-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-mini { font-size: var(--font-size-xs); color: var(--muted); }
+.ac-alterado { font-size: var(--font-size-xs); color: var(--terracotta-dark); }
