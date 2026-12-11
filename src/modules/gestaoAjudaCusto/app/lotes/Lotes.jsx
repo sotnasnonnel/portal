@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Package, Download, CheckCheck, CalendarCheck, XCircle } from 'lucide-react';
 import { useAjudaCusto } from '../components/contexto';
 import {
@@ -17,7 +17,8 @@ import ParametrosArquivos from './ParametrosArquivos';
 import './lotes.css';
 
 const rotuloDestino = (d) => DESTINOS.find((x) => x.valor === d)?.rotulo || d;
-const rotuloTipo = (t) => TIPOS_LOTE.find((x) => x.valor === t)?.rotulo || t;
+const rotuloTipo = (t) => (t === 'misto' ? 'Misto' : TIPOS_LOTE.find((x) => x.valor === t)?.rotulo || t);
+const TODOS = 'todos';
 const dataBr = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
 
 /**
@@ -66,11 +67,11 @@ export default function Lotes() {
     () => (dados?.itens || []).filter((l) => l.status === 'aprovado' && !l.lote_id),
     [dados],
   );
-  // Tipo do lote: o escolhido, senão o do primeiro item liberado.
-  const tipo = tipoEscolhido || liberados[0]?.tipo || 'regular';
+  // Filtro de tipo: o escolhido, senão Todos.
+  const tipo = tipoEscolhido || TODOS;
 
   const visiveis = useMemo(
-    () => liberados.filter((l) => (!coligada || coligada === 'AMBAS' || l.empresa === coligada) && l.tipo === tipo),
+    () => liberados.filter((l) => (!coligada || coligada === 'AMBAS' || l.empresa === coligada) && (tipo === TODOS || l.tipo === tipo)),
     [liberados, coligada, tipo],
   );
   const selecionaveis = useMemo(
@@ -79,7 +80,18 @@ export default function Lotes() {
   );
   const selecionados = useMemo(() => selecionaveis.filter((l) => selecao.has(l.id)), [selecionaveis, selecao]);
   const totalSelecionado = somaValores(selecionados);
+  const todosMarcados = selecionaveis.length > 0 && selecionados.length === selecionaveis.length;
+  // Caixa do cabeçalho fica "parcial" quando só parte está marcada.
+  const marcarTodosRef = useRef(null);
+  useEffect(() => {
+    if (marcarTodosRef.current) {
+      marcarTodosRef.current.indeterminate = selecionados.length > 0 && !todosMarcados;
+    }
+  });
   const comPendencia = selecionados.filter((l) => pendenciasTxt(l).length).length;
+  // Tipo gravado no lote: o dos itens marcados; tipos diferentes juntos = 'misto'.
+  const tiposMarcados = [...new Set(selecionados.map((l) => l.tipo))];
+  const tipoDoLote = tiposMarcados.length === 1 ? tiposMarcados[0] : (tiposMarcados.length ? 'misto' : (tipo === TODOS ? null : tipo));
 
   const contagemPorTipo = useMemo(() => {
     const m = {};
@@ -99,7 +111,7 @@ export default function Lotes() {
     setGerando(true);
     try {
       await criarLote({
-        mes, ids: selecionados.map((l) => l.id), destino: 'fluxus', tipo, dataPrevista: dataPrevista || null,
+        mes, ids: selecionados.map((l) => l.id), destino: 'fluxus', tipo: tipoDoLote, dataPrevista: dataPrevista || null,
       });
       notificar(`Lote gerado com ${selecionados.length} item(ns).`);
       setSelecao(new Set());
@@ -155,6 +167,7 @@ export default function Lotes() {
                     Tipo
                     <select className="form-select" value={tipo}
                       onChange={(e) => { setTipoEscolhido(e.target.value); setSelecao(new Set()); }}>
+                      <option value={TODOS}>Todos ({liberados.length})</option>
                       {TIPOS_LOTE.map((t) => (
                         <option key={t.valor} value={t.valor}>
                           {t.rotulo}{contagemPorTipo[t.valor] ? ` (${contagemPorTipo[t.valor]})` : ''}
@@ -169,7 +182,8 @@ export default function Lotes() {
                 <div className="pj-selecao">
                   <span>{selecionados.length} de {selecionaveis.length} selecionado(s)</span>
                   <button type="button" className="btn btn-sm btn-ghost"
-                    onClick={() => setSelecao(new Set(selecionaveis.map((l) => l.id)))}>Selecionar visíveis</button>
+                    onClick={() => setSelecao(new Set(selecionaveis.map((l) => l.id)))}
+                    disabled={todosMarcados}>Marcar todos</button>
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSelecao(new Set())}
                     disabled={!selecionados.length}>Limpar</button>
                 </div>
@@ -186,7 +200,13 @@ export default function Lotes() {
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th className="pj-centro" aria-label="Selecionar" />
+                        <th className="pj-centro">
+                          <input type="checkbox" ref={marcarTodosRef} checked={todosMarcados}
+                            disabled={!selecionaveis.length}
+                            onChange={() => setSelecao(todosMarcados ? new Set() : new Set(selecionaveis.map((l) => l.id)))}
+                            title={!coligada ? 'Escolha a coligada para montar o lote' : 'Marcar ou desmarcar todos'}
+                            aria-label="Marcar todos" />
+                        </th>
                         <th>Beneficiário</th>
                         <th>Coligada</th>
                         <th>Obra</th>
@@ -236,7 +256,7 @@ export default function Lotes() {
               <div className="pj-pares">
                 <div className="pj-par"><small>Coligada</small><b>{coligada ? rotuloEmpresa(coligada) : '—'}</b></div>
                 <div className="pj-par"><small>Arquivos</small><b>TXT + recarga + validação</b></div>
-                <div className="pj-par"><small>Tipo</small><b>{rotuloTipo(tipo)}</b></div>
+                <div className="pj-par"><small>Tipo</small><b>{tipoDoLote ? rotuloTipo(tipoDoLote) : '—'}</b></div>
                 <div className="pj-par"><small>Itens</small><b>{selecionados.length}</b></div>
               </div>
               <div>
