@@ -196,7 +196,8 @@ export default function CampoExtra({
           <input type="number" step="0.01" min="0" inputMode="decimal" className="adm-input" {...comum} />
         </span>
       ) : (
-        <input type="number" className="adm-input" {...comum} />
+        <input type="number" className="adm-input" min={campo.minimo}
+          step={campo.inteiro ? 1 : undefined} inputMode={campo.inteiro ? 'numeric' : undefined} {...comum} />
       ))}
       {campo.tipo === 'data' && <input type="date" className="adm-input" {...comum} />}
       {campo.tipo === 'hora' && <input type="time" className="adm-input" {...comum} />}

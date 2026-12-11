@@ -13,6 +13,15 @@ import { veAusenciaTodos } from './ausenciaProgramada.js';
 
 export const MINIMO_ANONIMATO = 3;
 export const COMENTARIO_MAX = 500;   // mesmo limite do banco
+export const COMENTARIO_RH_MAX = 1000; // mesmo limite do banco (humor_tratativas)
+
+/**
+ * "Muito mal" e "Triste" avisam o RH por e-mail (pedido do RH, 11/12/2026).
+ * Quem decide de verdade se manda é o banco (humor_alerta_reservar); isto só
+ * evita chamar a Edge Function à toa nos outros três humores.
+ */
+export const HUMOR_ALERTA_RH_ATE = 2;
+export const alertaRh = (valor) => Number(valor) >= 1 && Number(valor) <= HUMOR_ALERTA_RH_ATE;
 
 // Escala divergente: dois vermelhos, um cinza neutro no meio, dois azuis.
 // Validada com o validate_palette da skill de dataviz (vizinhos ΔE ≥ 18, com
@@ -38,16 +47,21 @@ export const veRespostasHumor = (user) => veAusenciaTodos(user);
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** Resposta que pediu alerta ao RH e ainda não tem Comentário RH. */
+export const semTratativa = (r) => alertaRh(r?.humor) && !r?.comentario_rh;
+
 /**
- * Filtro da lista por pessoa: nome (sem acento/caixa), "só com comentário" e,
- * vindos do clique no gráfico, o dia ('AAAA-MM-DD') e o humor (1 a 5).
+ * Filtro da lista por pessoa: nome (sem acento/caixa), "só com comentário",
+ * "sem tratativa" (Muito mal/Triste ainda sem Comentário RH) e, vindos do
+ * clique no gráfico, o dia ('AAAA-MM-DD') e o humor (1 a 5).
  */
 export function filtrarRespostas(respostas = [], {
-  busca = '', soComentario = false, dia = null, humor = null,
+  busca = '', soComentario = false, soSemTratativa = false, dia = null, humor = null,
 } = {}) {
   const termo = semAcento(busca).trim();
   return respostas.filter((r) => (!termo || semAcento(r.nome).includes(termo))
     && (!soComentario || !!r.comentario)
+    && (!soSemTratativa || semTratativa(r))
     && (!dia || String(r.dia).slice(0, 10) === dia)
     && (!humor || Number(r.humor) === Number(humor)));
 }

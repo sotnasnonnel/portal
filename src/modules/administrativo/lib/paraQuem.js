@@ -13,6 +13,15 @@ import { schemaDoServico } from '../app/novo/formularios/schemas.js';
 export const PARA_MIM = 'mim';
 export const PARA_OUTRA = 'outra';
 
+/**
+ * Serviços que não são PARA pessoa nenhuma: o lanche é de uma reunião. Não
+ * perguntam, e o chamado fica sem colaborador — senão as férias de quem pediu
+ * adiariam o prazo de um café que outra pessoa vai servir.
+ */
+const SEM_PESSOA = new Set(['lanches/pedido-lanche']);
+
+const semPessoa = (classe, servico) => SEM_PESSOA.has(`${classe}/${servico}`);
+
 /** Chave do formulário que já diz quem é a pessoa, ou null. */
 export function chavePessoaDoServico(classe, servico) {
   if (classe === 'mobilizacao' && servico === 'mobilizacao') return 'profissional_id';
@@ -20,11 +29,14 @@ export function chavePessoaDoServico(classe, servico) {
   return temPessoa ? 'pessoa_id' : null;
 }
 
-export const perguntaParaQuem = (classe, servico) => !chavePessoaDoServico(classe, servico);
+export const perguntaParaQuem = (classe, servico) => (
+  !semPessoa(classe, servico) && !chavePessoaDoServico(classe, servico)
+);
 
 export function colaboradorDoChamado({
   classe, servico, campos = {}, paraQuem = PARA_MIM, outraPessoaId = '', solicitanteId,
 }) {
+  if (semPessoa(classe, servico)) return null;
   const chave = chavePessoaDoServico(classe, servico);
   if (chave) return campos?.[chave] || null;
   if (paraQuem === PARA_OUTRA) return outraPessoaId || null;

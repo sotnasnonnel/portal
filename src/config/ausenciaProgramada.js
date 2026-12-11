@@ -86,6 +86,12 @@ export function rotuloPeriodo(p) {
   return p ? `${fmtDataBr(p.inicio_periodo)} a ${fmtDataBr(p.fim_periodo)}` : '—';
 }
 
+// Desligado (colaboradores.ativo = false) sai das listas ativas do painel e
+// fica só no arquivo "Desligados". Sem a coluna (banco antigo), conta como ativo.
+export function colaboradorAtivo(periodo) {
+  return periodo?.colaborador_ativo !== false;
+}
+
 // `periodo` é a linha de ausencia_periodos_listar (já com saldo calculado).
 export function situacaoPeriodo(periodo, hoje = diaISO()) {
   if (!periodo) return null;
@@ -96,6 +102,80 @@ export function situacaoPeriodo(periodo, hoje = diaISO()) {
   return 'disponivel';
 }
 
+// ---- Antecipação pelo RH ----------------------------------------------------
+// O RH pode liberar parte do período antes da data inicial: a partir de
+// `antecipado_a_partir`, até `dias_antecipados` dias. Espelha
+// app_private.ausencia_checar_inicio. Um pedido que começa antes da data
+// inicial conta inteiro na antecipação, mesmo que termine depois dela.
+
+// Há antecipação que ainda faz diferença (a data inicial não chegou)?
+export function temAntecipacao(periodo, hoje = diaISO()) {
+  return Boolean(periodo?.antecipado_a_partir) && hoje < periodo.data_inicial;
+}
+
+// Primeiro dia em que o período pode ser usado.
+export function liberadoDesde(periodo) {
+  if (!periodo) return '';
+  const a = periodo.antecipado_a_partir;
+  return a && a < periodo.data_inicial ? a : periodo.data_inicial;
+}
+
+// Dias da antecipação ainda livres (descontados os pedidos que já a usam).
+export function antecipacaoLivre(periodo) {
+  if (!periodo?.antecipado_a_partir) return 0;
+  return Math.max(0, (periodo.dias_antecipados || 0) - (periodo.dias_antecipados_usados || 0));
+}
+
+// Quantos dias do período dá para pedir começando em `inicio`.
+export function diasLiberadosEm(periodo, inicio) {
+  if (!periodo || !inicio) return 0;
+  const saldo = Math.max(0, periodo.saldo || 0);
+  if (inicio >= periodo.data_inicial) return saldo;
+  if (!periodo.antecipado_a_partir || inicio < periodo.antecipado_a_partir) return 0;
+  return Math.min(saldo, antecipacaoLivre(periodo));
+}
+
+// "5 dia(s) liberados desde 01/12/2026 (2 em uso)".
+export function textoAntecipacao(periodo) {
+  if (!periodo?.antecipado_a_partir) return '';
+  const usados = periodo.dias_antecipados_usados || 0;
+  return `${periodo.dias_antecipados} dia(s) liberados desde ${fmtDataBr(periodo.antecipado_a_partir)}`
+    + (usados ? ` (${usados} em uso)` : '');
+}
+
+// Validação do formulário "Antecipar" do RH. O banco repete tudo
+// (public.ausencia_antecipar).
+export function validarAntecipacao({ periodo, aPartir, dias, motivo } = {}) {
+  const erros = [];
+  if (!periodo) return { ok: false, erros: ['Período não encontrado.'] };
+  const n = Number(dias);
+  const usados = periodo.dias_antecipados_usados || 0;
+  const total = (periodo.dias_direito || 0) + (periodo.dias_ajuste || 0) + (periodo.dias_adicionais || 0);
+  if (!aPartir) erros.push('Informe a nova data de início.');
+  else if (aPartir >= periodo.data_inicial) {
+    erros.push(`Essa data não antecipa nada: o período já libera em ${fmtDataBr(periodo.data_inicial)}.`);
+  } else if (aPartir < periodo.inicio_periodo) {
+    erros.push(`A antecipação não pode começar antes do início do período (${fmtDataBr(periodo.inicio_periodo)}).`);
+  }
+  if (!Number.isInteger(n) || n < 1) erros.push('Informe quantos dias ficam liberados.');
+  else if (n > total) erros.push(`O período tem ${total} dia(s) de direito; não dá para antecipar ${n}.`);
+  else if (n < usados) erros.push(`Já há ${usados} dia(s) pedidos ou aprovados na antecipação; a quantidade não pode ser menor que isso.`);
+  if (!String(motivo || '').trim()) erros.push('Informe o motivo da antecipação (por exemplo, quem pediu).');
+  return { ok: erros.length === 0, erros };
+}
+
+// ---- Próximas ausências (quadro da Home) -----------------------------------
+// Janela do quadro e do lembrete por e-mail (notify-ausencia-inicio).
+export const DIAS_PROXIMAS = 30;
+
+// "hoje", "amanhã", "em 12 dias".
+export function quandoComeca(dataInicio, hoje = diaISO()) {
+  const n = diffDias(hoje, dataInicio);
+  if (n <= 0) return 'hoje';
+  if (n === 1) return 'amanhã';
+  return `em ${n} dias`;
+}
+
 // Dias até a data limite (negativo quando já passou).
 export function diasAteLimite(periodo, hoje = diaISO()) {
   return periodo?.data_limite ? diffDias(hoje, periodo.data_limite) : null;
@@ -103,29 +183,34 @@ export function diasAteLimite(periodo, hoje = diaISO()) {
 
 // Resumo do topo da tela do colaborador: soma só o que ainda vale (períodos
 // liberados e dentro da data limite). "Data inicial" e "data limite" vêm do
-// período mais antigo com saldo — é o que deve ser usado primeiro.
+// período mais antigo com saldo — é o que deve ser usado primeiro. Um período
+// antecipado pelo RH entra com os dias antecipados, até chegar a data inicial.
 export function resumoSaldo(periodos = [], hoje = diaISO()) {
-  const usaveis = periodos.filter((p) => p.saldo > 0 && p.data_inicial <= hoje && p.data_limite >= hoje);
+  const usaveis = periodos.filter((p) => p.saldo > 0 && liberadoDesde(p) <= hoje && p.data_limite >= hoje);
   const proximo = [...periodos]
     .filter((p) => p.saldo > 0 && p.data_limite >= hoje)
     .sort((a, b) => (a.data_limite < b.data_limite ? -1 : a.data_limite > b.data_limite ? 1 : 0))[0] || null;
   return {
-    saldo: usaveis.reduce((t, p) => t + p.saldo, 0),
+    saldo: usaveis.reduce((t, p) => t + diasLiberadosEm(p, hoje), 0),
     tirados: periodos.reduce((t, p) => t + (p.dias_tirados || 0), 0),
     agendados: periodos.reduce((t, p) => t + (p.dias_agendados || 0), 0),
     pendentes: periodos.reduce((t, p) => t + (p.dias_pendentes || 0), 0),
     dataInicial: proximo?.data_inicial || null,
     dataLimite: proximo?.data_limite || null,
     vencendo: periodos.filter((p) => situacaoPeriodo(p, hoje) === 'vencendo'),
-    bloqueado: periodos.length > 0 && periodos.every((p) => p.data_inicial > hoje),
+    bloqueado: periodos.length > 0 && periodos.every((p) => liberadoDesde(p) > hoje),
+    // Quando o bloqueio acaba: a data inicial ou a antecipação, a que vier antes.
+    liberaEm: periodos.map(liberadoDesde).filter((d) => d > hoje).sort()[0] || null,
+    // Períodos com antecipação do RH ainda antes da data inicial (aviso na tela).
+    antecipados: periodos.filter((p) => temAntecipacao(p, hoje)),
   };
 }
 
 // Período sugerido para um pedido: o de data limite mais próxima que já está
-// liberado na data de início e ainda tem saldo.
+// liberado na data de início (ou antecipado pelo RH) e ainda tem saldo.
 export function periodoSugerido(periodos = [], inicio = diaISO()) {
   return [...periodos]
-    .filter((p) => p.saldo > 0 && p.data_inicial <= inicio && p.data_limite >= diaISO())
+    .filter((p) => diasLiberadosEm(p, inicio) > 0 && p.data_limite >= diaISO())
     .sort((a, b) => (a.data_limite < b.data_limite ? -1 : a.data_limite > b.data_limite ? 1 : 0))[0] || null;
 }
 
@@ -147,7 +232,12 @@ export function validarPedido({
   if (fim < inicio) erros.push('A data fim não pode ser anterior à data de início.');
   if (inicio < hoje) erros.push('A data de início não pode estar no passado.');
   if (inicio < periodo.data_inicial) {
-    erros.push(`Este período só pode ser usado a partir de ${fmtDataBr(periodo.data_inicial)}.`);
+    const desde = liberadoDesde(periodo);
+    if (inicio < desde) {
+      erros.push(`Este período só pode ser usado a partir de ${fmtDataBr(desde)}.`);
+    } else if (dias > antecipacaoLivre(periodo)) {
+      erros.push(`Antes de ${fmtDataBr(periodo.data_inicial)}, este período tem ${antecipacaoLivre(periodo)} dia(s) antecipado(s) pelo RH livre(s) e o pedido usa ${dias}.`);
+    }
   }
   if (dias > Math.max(0, periodo.saldo)) {
     erros.push(`Saldo insuficiente: o período tem ${Math.max(0, periodo.saldo)} dia(s) e o pedido usa ${dias}.`);

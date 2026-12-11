@@ -85,6 +85,14 @@ export function validarCamposExtras(definicao = [], valores = {}) {
     if (!vazio(v) && campo.tipo === 'numero' && Number.isNaN(Number(v))) {
       return `O campo "${campo.rotulo}" deve ser um número.`;
     }
+    // Contagem (pessoas, unidades): "2,5 pessoas" ou "0 pessoas" passariam
+    // como número válido e chegariam ao Atendimento sem sentido.
+    if (!vazio(v) && campo.tipo === 'numero' && campo.inteiro && !Number.isInteger(Number(v))) {
+      return `O campo "${campo.rotulo}" deve ser um número inteiro.`;
+    }
+    if (!vazio(v) && campo.tipo === 'numero' && campo.minimo !== undefined && Number(v) < campo.minimo) {
+      return `O campo "${campo.rotulo}" deve ser no mínimo ${campo.minimo}.`;
+    }
     // CEP pela metade não é campo vazio, e passaria batido só com `obrigatorio`
     // — e é justamente o CEP incompleto que não busca endereço nenhum.
     if (!vazio(v) && campo.tipo === 'cep' && !cepValido(v)) {

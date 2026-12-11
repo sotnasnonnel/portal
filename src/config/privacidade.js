@@ -29,8 +29,8 @@ export const PENDENTE = '[DEFINIR]';
 export const ehPendente = (valor) => typeof valor === 'string' && valor.includes('[DEFINIR');
 
 export const AVISO_PRIVACIDADE = {
-  versao: '1.2',
-  atualizadoEm: '2026-10-02',
+  versao: '1.3',
+  atualizadoEm: '2026-12-11',
 
   controlador: {
     nomeCurto: 'PHD Engenharia',
@@ -76,7 +76,7 @@ export const AVISO_PRIVACIDADE = {
         ['Benefícios e dependentes', 'no cadastro de prestadores de serviço, a contratação de plano médico e odontológico e os dados dos dependentes incluídos (nome, CPF, data de nascimento e grau de parentesco).'],
         ['Dados de outras pessoas que você informa', 'quando o pedido exige, o portal guarda dados de quem não é da empresa: candidatos indicados em processo de contratação (nome, telefone e e-mail), contatos comerciais indicados na Alavanca PHD (nome, cargo, telefone e e-mail) e dependentes de prestadores. Essas pessoas também são titulares protegidos pela LGPD, e os dados delas seguem as mesmas regras deste aviso.'],
         ['Pedidos e atendimentos', 'requisições ao DP, chamados administrativos e de suporte, pedidos de mobilização, retirada de EPI e uniforme, mensagens do Fale Conosco e registros no Campo de Ideias e na Alavanca PHD.'],
-        ['Humor do dia', 'a resposta que você marca na tela inicial ("Como você está hoje?") e o comentário que escolher escrever. Responder é opcional. O RH vê a resposta e o comentário com o seu nome; o seu gestor vê apenas os números da equipe, sem nomes.'],
+        ['Humor do dia', 'a resposta que você marca na tela inicial ("Como você está hoje?") e o comentário que escolher escrever. Responder é opcional. O RH vê a resposta e o comentário com o seu nome e, quando a resposta é "Muito mal" ou "Triste", é avisado por e-mail, para poder procurar você. O RH pode registrar a tratativa dada, que fica visível só para o RH. O seu gestor vê apenas os números da equipe, sem nomes.'],
         ['Arquivos que você anexa', 'documentos e comprovantes enviados nos pedidos — por exemplo, nota fiscal, comprovante de despesa e documentos de requisições ao DP. Ficam guardados na área de armazenamento do Portal PHD e são abertos a partir do próprio pedido.'],
         ['Registros de uso', 'data e hora das ações feitas no portal (envio, aprovação, reprovação, cancelamento e correções), com identificação de quem fez, e as notificações geradas.'],
       ],

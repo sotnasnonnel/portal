@@ -3,6 +3,7 @@ import { X, AlertTriangle, Info } from 'lucide-react';
 import {
   SITUACAO_LABEL, badgeClasse, diasCorridos, fimPorDias, fmtDataBr, periodoSugerido,
   rotuloPeriodo, situacaoPeriodo, statusLabel, validarPedido, diaISO,
+  antecipacaoLivre, temAntecipacao, textoAntecipacao, validarAntecipacao,
 } from '../../config/ausenciaProgramada';
 
 // Mesma lista da tela de Cadastro (AdminCadastro/AdminListagem). Repetida e não
@@ -37,7 +38,16 @@ export function StatusBadge({ s }) {
 export function SituacaoPeriodo({ periodo }) {
   const sit = situacaoPeriodo(periodo);
   if (!sit) return null;
-  return <span className={`ap-situacao ap-situacao--${sit}`}>{SITUACAO_LABEL[sit]}</span>;
+  return (
+    <>
+      <span className={`ap-situacao ap-situacao--${sit}`}>{SITUACAO_LABEL[sit]}</span>
+      {temAntecipacao(periodo) && (
+        <div className="ap-sub" title={periodo.antecipacao_motivo || ''}>
+          Antecipado: {textoAntecipacao(periodo)}
+        </div>
+      )}
+    </>
+  );
 }
 
 export function Alerta({ tipo = 'info', children }) {
@@ -228,6 +238,7 @@ export function ModalPedido({ mod, periodos, minhas, rascunho = null, aprovador,
           {opcoes.map((p) => (
             <option key={p.id} value={p.id}>
               {rotuloPeriodo(p)} · saldo {p.saldo} dia(s) · data limite {fmtDataBr(p.data_limite)}
+              {temAntecipacao(p, hoje) && ` · ${antecipacaoLivre(p)} dia(s) antecipados desde ${fmtDataBr(p.antecipado_a_partir)}`}
             </option>
           ))}
         </select>
@@ -259,6 +270,131 @@ export function ModalPedido({ mod, periodos, minhas, rascunho = null, aprovador,
           onChange={(e) => setObservacao(e.target.value)} />
       </div>
 
+      {erro && <Alerta tipo="erro">{erro}</Alerta>}
+    </Modal>
+  );
+}
+
+/**
+ * RH edita um lançamento APROVADO (pedido do Maicon, 30/11/2026: "editar os
+ * aprovados a acontecer; o Daniel não tirou, então volto os 7 dias para o
+ * saldo").
+ *
+ * Duas saídas, as mesmas da vida real:
+ *  - a ausência mudou de data ou ficou menor → troca início e fim
+ *    (ausencia_editar_lancamento); a diferença volta para o saldo;
+ *  - a ausência não vai acontecer → cancela o lançamento (ausencia_cancelar);
+ *    todos os dias voltam.
+ * O saldo não é editado à mão em nenhum dos casos: ele é a conta dos
+ * lançamentos, e as datas valem para outras telas (o SLA dos chamados pausa
+ * na ausência).
+ */
+export function ModalLancamento({ lancamento: l, onClose, onSalvar, onCancelarLancamento }) {
+  const [inicio, setInicio] = useState(l.data_inicio);
+  const [fim, setFim] = useState(l.data_fim);
+  const [motivo, setMotivo] = useState('');
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
+
+  const dias = diasCorridos(inicio, fim);
+  const mudou = inicio !== l.data_inicio || fim !== l.data_fim;
+  // saldo_periodo já desconta este lançamento; devolve os dias dele e tira os novos.
+  const saldoDepois = (l.saldo_periodo ?? 0) + l.dias - dias;
+
+  async function executar(acao) {
+    if (!motivo.trim()) return setErro('Informe o motivo.');
+    setErro('');
+    setSalvando(true);
+    try {
+      await acao();
+    } catch (e) {
+      setErro(e?.message || 'Falha ao salvar.');
+      setSalvando(false);
+    }
+  }
+
+  function salvar() {
+    if (!inicio || !fim) return setErro('Informe a data de início e a data fim.');
+    if (fim < inicio) return setErro('A data fim não pode ser anterior à data de início.');
+    if (!mudou) return setErro('As datas não mudaram.');
+    if (saldoDepois < 0) return setErro(`O período não tem saldo para ${dias} dia(s).`);
+    return executar(() => onSalvar({ inicio, fim, motivo: motivo.trim() }));
+  }
+
+  function cancelar() {
+    if (!confirmandoCancelamento) {
+      if (!motivo.trim()) return setErro('Informe o motivo.');
+      setErro('');
+      return setConfirmandoCancelamento(true);
+    }
+    return executar(() => onCancelarLancamento(motivo.trim()));
+  }
+
+  return (
+    <Modal
+      titulo={`Editar lançamento #${l.numero}`}
+      onClose={onClose}
+      bloqueado={salvando}
+      rodape={(
+        <>
+          <button className="btn btn-outline" onClick={onClose} disabled={salvando}>Voltar</button>
+          <button className="btn btn-danger" onClick={cancelar} disabled={salvando}>
+            {confirmandoCancelamento ? `Confirmar: devolver ${l.dias} dia(s)` : 'Não vai acontecer'}
+          </button>
+          <button className="btn btn-primary" onClick={salvar} disabled={salvando || !mudou}>
+            {salvando ? 'Salvando...' : 'Salvar datas'}
+          </button>
+        </>
+      )}
+    >
+      <p className="ap-modal-sub">
+        {l.colaborador_nome} · período {rotuloPeriodo(l)} · hoje {fmtDataBr(l.data_inicio)} a {fmtDataBr(l.data_fim)} ({l.dias} dia(s))
+        {l.origem === 'importacao' ? ' · importado da planilha' : ''}
+      </p>
+      <Alerta tipo="info">
+        Ausência remarcada ou menor: troque as datas, e a diferença volta para o saldo.
+        Se ela não vai acontecer, use <strong>Não vai acontecer</strong>: os {l.dias} dia(s) voltam
+        para o saldo e o lançamento fica no histórico como cancelado.
+      </Alerta>
+
+      <div className="ap-form-linha">
+        <div className="form-group">
+          <label className="form-label">Data de início</label>
+          <input className="form-input" type="date" value={inicio}
+            onChange={(e) => { setInicio(e.target.value); setConfirmandoCancelamento(false); }} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Data fim</label>
+          <input className="form-input" type="date" min={inicio} value={fim}
+            onChange={(e) => { setFim(e.target.value); setConfirmandoCancelamento(false); }} />
+        </div>
+      </div>
+
+      {mudou && dias > 0 && (
+        <div className="ap-resumo-pedido">
+          <span>De <strong>{fmtDataBr(inicio)}</strong> a <strong>{fmtDataBr(fim)}</strong></span>
+          <span><strong>{dias}</strong> dia(s)</span>
+          <span>Saldo do período depois: <strong>{saldoDepois}</strong></span>
+        </div>
+      )}
+      {mudou && fim > l.data_limite && (
+        <Alerta tipo="aviso">O fim passa da data limite do período ({fmtDataBr(l.data_limite)}).</Alerta>
+      )}
+
+      <div className="form-group">
+        <label className="form-label">Motivo</label>
+        <input className="form-input" value={motivo} onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Ex.: a pessoa não saiu em 13/11; remarcado para janeiro" />
+        <div className="form-hint">Fica registrado no lançamento e vai no aviso ao colaborador.</div>
+      </div>
+
+      {confirmandoCancelamento && (
+        <Alerta tipo="erro">
+          Confirme no botão vermelho: o lançamento #{l.numero} será cancelado e {l.dias} dia(s)
+          voltam para o saldo.
+        </Alerta>
+      )}
       {erro && <Alerta tipo="erro">{erro}</Alerta>}
     </Modal>
   );
@@ -547,6 +683,97 @@ export function ModalPeriodo({
           </Alerta>
         </>
       )}
+
+      {erro && <Alerta tipo="erro">{erro}</Alerta>}
+    </Modal>
+  );
+}
+
+/**
+ * RH antecipa um período ainda em aquisição (pedido do RH, 11/12/2026: "há
+ * situações em que o gestor solicita o adiantamento desses dias").
+ *
+ * Não lança ausência: só LIBERA dias antes da data inicial. O profissional pede
+ * pelo portal como sempre e o gestor aprova; o restante do direito libera na
+ * data inicial. `onSalvar({ aPartir, dias, motivo })`; aPartir nulo desfaz.
+ */
+export function ModalAntecipar({ periodo: p, onClose, onSalvar }) {
+  const jaTem = Boolean(p.antecipado_a_partir);
+  const [aPartir, setAPartir] = useState(p.antecipado_a_partir || diaISO());
+  const [dias, setDias] = useState(String(p.dias_antecipados ?? ''));
+  const [motivo, setMotivo] = useState(p.antecipacao_motivo || '');
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const usados = p.dias_antecipados_usados || 0;
+  const direito = (p.dias_direito || 0) + (p.dias_ajuste || 0) + (p.dias_adicionais || 0);
+
+  async function executar(payload) {
+    setErro('');
+    setSalvando(true);
+    try {
+      await onSalvar(payload);
+    } catch (e) {
+      setErro(e?.message || 'Falha ao salvar.');
+      setSalvando(false);
+    }
+  }
+
+  function salvar() {
+    const v = validarAntecipacao({ periodo: p, aPartir, dias, motivo });
+    if (!v.ok) return setErro(v.erros.join(' '));
+    return executar({ aPartir, dias: Number(dias), motivo: motivo.trim() });
+  }
+
+  return (
+    <Modal
+      titulo={jaTem ? 'Alterar antecipação' : 'Antecipar período'}
+      onClose={onClose}
+      bloqueado={salvando}
+      rodape={(
+        <>
+          {jaTem && (
+            <button className="btn btn-outline" onClick={() => executar({ aPartir: null })}
+              disabled={salvando || usados > 0}
+              title={usados > 0 ? 'Há pedidos usando a antecipação: cancele ou remarque-os antes.' : ''}>
+              Desfazer antecipação
+            </button>
+          )}
+          <button className="btn btn-outline" onClick={onClose} disabled={salvando}>Voltar</button>
+          <button className="btn btn-primary" onClick={salvar} disabled={salvando}>
+            {salvando ? 'Salvando...' : 'Antecipar'}
+          </button>
+        </>
+      )}
+    >
+      <p className="ap-modal-sub">
+        {p.colaborador_nome} · período {rotuloPeriodo(p)} · libera normalmente em {fmtDataBr(p.data_inicial)}
+      </p>
+
+      <div className="ap-form-linha">
+        <div className="form-group">
+          <label className="form-label" htmlFor="ap-ant-data">Nova data de início</label>
+          <input id="ap-ant-data" className="form-input" type="date" value={aPartir}
+            min={p.inicio_periodo} max={p.data_inicial} onChange={(e) => setAPartir(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="ap-ant-dias">Quantidade de dias</label>
+          <input id="ap-ant-dias" className="form-input" type="number" min={Math.max(1, usados)} max={direito}
+            step={1} value={dias} placeholder={`Até ${direito}`} onChange={(e) => setDias(e.target.value)} autoFocus />
+        </div>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label" htmlFor="ap-ant-motivo">Motivo</label>
+        <input id="ap-ant-motivo" className="form-input" value={motivo} onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Ex.: pedido do gestor para a parada de fim de ano" />
+      </div>
+
+      <Alerta tipo="info">
+        A partir dessa data, o profissional pode pedir até essa
+        quantidade de dias pelo portal, e o gestor aprova como sempre. O restante do direito libera
+        em {fmtDataBr(p.data_inicial)}; nada se perde. O profissional é avisado no sino.
+        {usados > 0 && <> Já há {usados} dia(s) pedidos ou aprovados usando a antecipação.</>}
+      </Alerta>
 
       {erro && <Alerta tipo="erro">{erro}</Alerta>}
     </Modal>

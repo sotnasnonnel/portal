@@ -222,3 +222,47 @@ test('KM mensal só vale na reserva de 29 dias ou mais', () => {
   assert.equal(validarCamposExtras(schema, { ...preenchido, ...curta }), '');
   assert.match(validarCamposExtras(schema, { ...preenchido, ...mensal }), /KM mensal/);
 });
+
+// ---------------- Pedido de lanche ----------------
+const lancheOk = {
+  lanches: ['Café', 'Água'], outros_itens: '', data: '2026-12-20', horario: '09:00', qtd_pessoas: '8', sala: 'Sala 2',
+};
+
+test('lanche: "O que mais precisa" só aparece e só é exigido com "Outros"', () => {
+  const schema = schemaDoServico('lanches', 'pedido-lanche');
+  const outros = schema.find((c) => c.chave === 'outros_itens');
+  assert.equal(campoAplica(outros, lancheOk), false);
+  assert.equal(validarCamposExtras(schema, lancheOk), '');
+
+  const comOutros = { ...lancheOk, lanches: ['Café', 'Outros'] };
+  assert.equal(campoAplica(outros, comOutros), true);
+  assert.match(validarCamposExtras(schema, comOutros), /O que mais precisa/);
+  assert.equal(validarCamposExtras(schema, { ...comOutros, outros_itens: 'Bolo de cenoura' }), '');
+});
+
+test('lanche: marcar ao menos um item e informar data, horário, pessoas e sala', () => {
+  const schema = schemaDoServico('lanches', 'pedido-lanche');
+  assert.match(validarCamposExtras(schema, { ...lancheOk, lanches: [] }), /O que vai ser servido/);
+  for (const chave of ['data', 'horario', 'qtd_pessoas', 'sala']) {
+    assert.ok(validarCamposExtras(schema, { ...lancheOk, [chave]: '' }), `${chave} deveria ser obrigatório`);
+  }
+});
+
+test('lanche: quantidade de pessoas é inteira e ao menos 1', () => {
+  const schema = schemaDoServico('lanches', 'pedido-lanche');
+  assert.match(validarCamposExtras(schema, { ...lancheOk, qtd_pessoas: '0' }), /no mínimo 1/);
+  assert.match(validarCamposExtras(schema, { ...lancheOk, qtd_pessoas: '2.5' }), /inteiro/);
+  assert.equal(validarCamposExtras(schema, { ...lancheOk, qtd_pessoas: '12' }), '');
+});
+
+test('lanche: avisa quando a reunião cai antes do fim do prazo, sem barrar', async () => {
+  const { avisoDataDoLanche } = await import('./schemas.js');
+  // Quinta, 10/12/2026, 10h: simples vence sexta 11/12; com "Outros", terça 15/12.
+  const quinta = new Date(2026, 11, 10, 10, 0, 0);
+  assert.equal(avisoDataDoLanche({ data: '2026-12-11' }, quinta), '');
+  assert.match(avisoDataDoLanche({ data: '2026-12-10' }, quinta), /1 dia útil.*11\/12\/2026/);
+  const outros = { lanches: ['Outros'] };
+  assert.match(avisoDataDoLanche({ ...outros, data: '2026-12-14' }, quinta), /3 dias úteis.*15\/12\/2026/);
+  assert.equal(avisoDataDoLanche({ ...outros, data: '2026-12-15' }, quinta), '');
+  assert.equal(avisoDataDoLanche({}, quinta), '');
+});

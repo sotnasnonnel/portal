@@ -11,7 +11,8 @@ import CarinhaHumor from '../../components/UI/CarinhaHumor';
 
 // "Como você está hoje?" — uma marcação por dia, que dá para trocar até o fim
 // do dia, com comentário opcional. O RH vê a resposta e o comentário de cada
-// pessoa; o gestor só vê os números da equipe (config/humor.js). O aviso abaixo
+// pessoa, e "Muito mal"/"Triste" o avisam por e-mail (services/humor.js); o
+// gestor só vê os números da equipe (config/humor.js). O aviso abaixo
 // da pílula precisa dizer exatamente isso: é ele que a pessoa lê ao responder.
 //
 // Respondido, a pílula encolhe para a carinha e o botão "Mudar": a pergunta já
@@ -147,7 +148,10 @@ export default function HumorDoDia() {
         </form>
       )}
       <span className="home-humor-nota">
-        <Lock size={12} aria-hidden="true" /> O RH vê a sua resposta e o comentário. A equipe vê o total, sem nomes.
+        {/* "Muito mal" e "Triste" avisam o RH por e-mail (11/12/2026): quem
+            responde precisa saber disso ANTES de escolher. */}
+        <Lock size={12} aria-hidden="true" /> O RH vê a sua resposta e o comentário, e é avisado por e-mail
+        quando o dia não está bom. A equipe vê o total, sem nomes.
         {/* O painel do RH já abre na empresa: "da equipe" fazia o RH achar que
             não tinha acesso ao resumo de todos. */}
         {veResumoHumor(user) && (

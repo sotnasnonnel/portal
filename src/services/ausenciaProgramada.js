@@ -52,6 +52,14 @@ function montar(mod) {
     return data || [];
   }
 
+  // Ausências aprovadas que começam nos próximos `dias` dias (quadro da Home).
+  // O banco decide o escopo: o RH vê todas; os demais, só a própria equipe.
+  async function listarProximas(dias = 30) {
+    const { data, error } = await supabase.rpc(fn('proximas'), { p_dias: dias });
+    checar(error);
+    return data || [];
+  }
+
   async function fetchMeuAprovador() {
     const { data, error } = await supabase.rpc(fn('meu_aprovador'));
     checar(error);
@@ -137,6 +145,29 @@ function montar(mod) {
     avisar();
   }
 
+  // RH: troca as datas de um lançamento aprovado (ausência remarcada ou que
+  // não vai acontecer inteira). O saldo se recalcula pelas datas novas.
+  async function editarLancamento(id, { inicio, fim, motivo }) {
+    const { error } = await supabase.rpc(fn('editar_lancamento'), {
+      p_id: id, p_inicio: inicio, p_fim: fim, p_motivo: motivo,
+    });
+    checar(error);
+    avisar();
+  }
+
+  // RH: libera parte do período antes da data inicial (aPartir = null desfaz).
+  // O profissional pede pelo portal como sempre; o gestor aprova.
+  async function antecipar(periodoId, { aPartir, dias, motivo }) {
+    const { error } = await supabase.rpc(fn('antecipar'), {
+      p_periodo: periodoId,
+      p_a_partir: aPartir || null,
+      p_dias: aPartir ? Number(dias) : null,
+      p_motivo: motivo || null,
+    });
+    checar(error);
+    avisar();
+  }
+
   // RH: corrige um período (direito, ajuste com motivo, janela, observação).
   async function atualizarPeriodo(id, campos) {
     const { data, error } = await supabase
@@ -211,6 +242,7 @@ function montar(mod) {
   return {
     evento: mod.evento,
     listarPeriodos,
+    listarProximas,
     listarSolicitacoes,
     fetchMeuAprovador,
     listarSemPeriodo,
@@ -221,6 +253,8 @@ function montar(mod) {
     decidir,
     cancelar,
     corrigirDias,
+    editarLancamento,
+    antecipar,
     atualizarPeriodo,
     criarPeriodo,
     listarForaDoControle,

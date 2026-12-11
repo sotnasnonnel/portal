@@ -1,6 +1,6 @@
 import {
   Users, ShoppingCart, Car, Navigation, Mail, Building2, Monitor, Plane, HardHat, MoreHorizontal,
-  Headset, Boxes, Route, IdCard,
+  Headset, Boxes, Route, IdCard, Coffee,
 } from 'lucide-react';
 // Os gates de Estoque e Mobilização entram aqui porque o card da Home reúne os
 // três módulos (ver AREAS_ADMINISTRATIVO no fim do arquivo). A dependência é de
@@ -79,6 +79,20 @@ export const NATUREZAS = [
   { valor: 'solicitacao_informacao', label: 'Solicitação de informação' },
   { valor: 'solicitacao_servico', label: 'Solicitação de serviço' },
 ];
+
+/**
+ * Pedido de lanche para reunião (pedido da Daniela Sebrian, 11/12/2026).
+ *
+ * O prazo depende do que foi pedido: água, café e pão de queijo a copa já tem,
+ * e saem em 1 dia útil; "Outros" é item que precisa ser comprado, e leva 3.
+ * Por isso este serviço declara `prazoPor`, e o número da configuração do
+ * serviço não vale para ele (ver prazoDoPedido abaixo).
+ */
+export const LANCHE_OUTROS = 'Outros';
+export const LANCHE_OPCOES = ['Água', 'Café', 'Pão de queijo', LANCHE_OUTROS];
+export const LANCHE_DIAS_SIMPLES = 1;
+export const LANCHE_DIAS_OUTROS = 3;
+export const lanchePedeOutros = (valores = {}) => (valores?.lanches || []).includes(LANCHE_OUTROS);
 
 export const CLASSES_ADM = [
   {
@@ -207,6 +221,19 @@ export const CLASSES_ADM = [
     ],
   },
   {
+    slug: 'lanches',
+    label: 'Lanches',
+    icon: Coffee,
+    servicos: [
+      {
+        slug: 'pedido-lanche',
+        label: 'Pedido de lanche',
+        prazoPor: (v) => (lanchePedeOutros(v) ? LANCHE_DIAS_OUTROS : LANCHE_DIAS_SIMPLES),
+        prazoTexto: `${LANCHE_DIAS_SIMPLES} dia útil; ${LANCHE_DIAS_OUTROS} dias úteis com "${LANCHE_OUTROS}"`,
+      },
+    ],
+  },
+  {
     slug: 'outras-demandas',
     label: 'Outras demandas',
     icon: MoreHorizontal,
@@ -252,6 +279,36 @@ export const assuntoDoServico = (classeSlug, servicoSlug, valores = {}) => {
   return doCampo || srv.label;
 };
 
+/**
+ * Prazo, em dias úteis, que o PRÓPRIO PEDIDO define — ou null, quando vale o
+ * da configuração do serviço (a regra de quase todos).
+ *
+ * Só o lanche usa: o prazo muda com o que foi marcado. O chamado grava esse
+ * número em `chamados_adm.sla_dias_uteis`, porque o gatilho de ausência do
+ * banco recalcula o vencimento e precisa saber de quantos dias ele era.
+ */
+export const prazoDoPedido = (classeSlug, servicoSlug, valores = {}) => {
+  const srv = getServico(classeSlug, servicoSlug);
+  return srv?.prazoPor ? srv.prazoPor(valores || {}) : null;
+};
+
+/** Dias de prazo deste pedido: o do pedido, se ele define; senão o da configuração. */
+export const diasDoPrazo = (classeSlug, servicoSlug, valores, diasDaConfig) => (
+  prazoDoPedido(classeSlug, servicoSlug, valores) ?? diasDaConfig ?? null
+);
+
+const diasTexto = (n) => `${n} ${n === 1 ? 'dia útil' : 'dias úteis'}`;
+
+/**
+ * O prazo do serviço por extenso, para as telas que listam prazos. Serviço com
+ * prazo pelo pedido descreve a própria regra; os demais, o número cadastrado.
+ */
+export const textoDoPrazo = (classeSlug, servicoSlug, diasDaConfig) => {
+  const srv = getServico(classeSlug, servicoSlug);
+  if (srv?.prazoTexto) return srv.prazoTexto;
+  return diasDaConfig > 0 ? diasTexto(diasDaConfig) : '';
+};
+
 /** Lista achatada (classe + serviço) para buscas e telas de listagem. */
 export const TODOS_SERVICOS = CLASSES_ADM.flatMap((c) =>
   c.servicos.map((s) => ({ ...s, classeSlug: c.slug, classeLabel: c.label, icon: c.icon }))
@@ -280,7 +337,7 @@ export const AREAS_ADMINISTRATIVO = [
     slug: 'chamados',
     label: 'Chamados',
     icon: Headset,
-    desc: 'Abra e acompanhe chamados de frota, viagem, compras, manutenção e DP.',
+    desc: 'Abra e acompanhe chamados de frota, viagem, compras, manutenção, lanches e DP.',
     href: '/administrativo/novo',
     cta: 'Abrir chamados',
     pode: podeAcessarAdm,

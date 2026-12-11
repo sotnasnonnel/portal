@@ -4,11 +4,12 @@ import { ArrowLeft, Loader2, AlertCircle, Lock, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   HUMORES, MINIMO_ANONIMATO, resumoPeriodo, diaComDistribuicao, veResumoHumor, veResumoEmpresa,
-  veRespostasHumor, filtrarRespostas, humorPorValor,
+  veRespostasHumor, filtrarRespostas, humorPorValor, semTratativa,
 } from '../../config/humor';
 import { diaISO } from '../../config/horasExtras';
 import { resumoHumor, respostasHumor } from '../../services/humor';
 import CarinhaHumor from '../../components/UI/CarinhaHumor';
+import ComentarioRh from './ComentarioRh';
 import './PainelHumor.css';
 
 const PERIODOS = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']];
@@ -38,6 +39,9 @@ export default function PainelHumor() {
   const [respostas, setRespostas] = useState([]);
   const [busca, setBusca] = useState('');
   const [soComentario, setSoComentario] = useState(false);
+  // "Muito mal"/"Triste" ainda sem Comentário RH: o que o alerta por e-mail
+  // mandou o RH tratar e ninguém registrou.
+  const [soSemTratativa, setSoSemTratativa] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [foco, setFoco] = useState(null); // dia com o tooltip aberto
@@ -78,7 +82,14 @@ export default function PainelHumor() {
   const porDia = new Map(linhas.map((l) => [String(l.dia).slice(0, 10), l]));
   const r = resumoPeriodo(linhas);
   const maxDia = Math.max(1, ...linhas.map((l) => l.total || 0));
-  const pessoasVisiveis = filtrarRespostas(respostas, { busca, soComentario, dia: diaSel, humor: humorSel });
+  const pessoasVisiveis = filtrarRespostas(respostas, {
+    busca, soComentario, soSemTratativa, dia: diaSel, humor: humorSel,
+  });
+  const pendentes = respostas.filter(semTratativa).length;
+  // O Comentário RH salvo volta para a linha sem reler o período inteiro.
+  const aplicarTratativa = (registroId, salvo) => setRespostas((lista) => lista.map((p) => (
+    p.registro_id === registroId ? { ...p, ...salvo } : p
+  )));
   const linhasTabela = diaSel ? linhas.filter((l) => String(l.dia).slice(0, 10) === diaSel) : linhas;
   const humorFiltro = humorPorValor(humorSel);
   const temFiltro = !!(diaSel || humorSel);
@@ -274,6 +285,7 @@ export default function PainelHumor() {
               <p className="hum-nota">
                 <Lock size={12} /> Só o RH vê esta lista. Entram as respostas marcadas depois que a tela
                 inicial passou a avisar que o RH vê a resposta; as anteriores continuam só nos números.
+                O Comentário RH também é só do RH: a pessoa que respondeu não o vê.
               </p>
               {chipsFiltro}
               {diaSoNumeros && (
@@ -299,6 +311,11 @@ export default function PainelHumor() {
                       aria-pressed={soComentario} onClick={() => setSoComentario((v) => !v)}>
                       Só com comentário
                     </button>
+                    <button type="button" className={`hum-chip ${soSemTratativa ? 'is-on' : ''}`}
+                      aria-pressed={soSemTratativa} onClick={() => setSoSemTratativa((v) => !v)}
+                      title="Muito mal ou Triste ainda sem Comentário RH">
+                      Sem tratativa{pendentes > 0 ? ` (${pendentes})` : ''}
+                    </button>
                   </div>
                   {pessoasVisiveis.length === 0 ? (
                     <p className="hum-sem">Nenhuma resposta com esse filtro.</p>
@@ -306,7 +323,7 @@ export default function PainelHumor() {
                     <div className="hum-tabela-scroll">
                       <table className="hum-pessoas">
                         <thead>
-                          <tr><th>Dia</th><th>Pessoa</th><th>Humor</th><th>Comentário</th></tr>
+                          <tr><th>Dia</th><th>Pessoa</th><th>Humor</th><th>Comentário</th><th>Comentário RH</th></tr>
                         </thead>
                         <tbody>
                           {pessoasVisiveis.map((p) => {
@@ -323,6 +340,12 @@ export default function PainelHumor() {
                                   {h?.rotulo}
                                 </td>
                                 <td className="hum-pessoas-coment">{p.comentario || '—'}</td>
+                                <td className="hum-pessoas-rh">
+                                  <ComentarioRh
+                                    resposta={p}
+                                    onSalvo={(salvo) => aplicarTratativa(p.registro_id, salvo)}
+                                  />
+                                </td>
                               </tr>
                             );
                           })}

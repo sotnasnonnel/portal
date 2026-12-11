@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resumoPeriodo, diaComDistribuicao, veResumoHumor, veRespostasHumor, filtrarRespostas, humorPorValor,
+  alertaRh, semTratativa,
 } from './humor.js';
 
 const dia = (total, [a, b, c, d, e]) => ({
@@ -69,4 +70,33 @@ test('filtro do gráfico: dia e humor', () => {
   assert.deepEqual(filtrarRespostas(lista, { dia: '2026-10-15' }).map((r) => r.nome), ['ANA', 'BIA']);
   assert.deepEqual(filtrarRespostas(lista, { humor: 4 }).map((r) => r.nome), ['ANA', 'CAIO']);
   assert.deepEqual(filtrarRespostas(lista, { dia: '2026-10-15', humor: 4 }).map((r) => r.nome), ['ANA']);
+});
+
+// Pedido do RH (11/12/2026): só "Muito mal" e "Triste" disparam o e-mail.
+test('alerta ao RH só em Muito mal e Triste', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(alertaRh), [true, true, false, false, false]);
+  assert.equal(alertaRh('2'), true);
+  assert.equal(alertaRh(null), false);
+  assert.equal(alertaRh(0), false);
+});
+
+test('"sem tratativa" é Muito mal/Triste sem Comentário RH', () => {
+  assert.equal(semTratativa({ humor: 1, comentario_rh: null }), true);
+  assert.equal(semTratativa({ humor: 2, comentario_rh: '' }), true);
+  assert.equal(semTratativa({ humor: 2, comentario_rh: 'Liguei para ela' }), false);
+  assert.equal(semTratativa({ humor: 3, comentario_rh: null }), false);
+});
+
+test('filtro "sem tratativa" combina com os outros', () => {
+  const lista = [
+    { dia: '2026-12-10', nome: 'Ana', humor: 1, comentario: 'x', comentario_rh: null },
+    { dia: '2026-12-10', nome: 'Bia', humor: 2, comentario: '', comentario_rh: 'Tratado' },
+    { dia: '2026-12-09', nome: 'Caio', humor: 2, comentario: '', comentario_rh: null },
+    { dia: '2026-12-10', nome: 'Duda', humor: 4, comentario: '', comentario_rh: null },
+  ];
+  const nomes = (f) => filtrarRespostas(lista, f).map((r) => r.nome);
+  assert.deepEqual(nomes({ soSemTratativa: true }), ['Ana', 'Caio']);
+  assert.deepEqual(nomes({ soSemTratativa: true, dia: '2026-12-10' }), ['Ana']);
+  assert.deepEqual(nomes({ soSemTratativa: true, soComentario: true }), ['Ana']);
+  assert.equal(nomes({}).length, 4);
 });

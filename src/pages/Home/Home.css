@@ -852,6 +852,13 @@
 .home-pav { overflow: hidden; }
 .home-pav img:not(.pts-selo) { width: 100%; height: 100%; object-fit: cover; }
 
+/* Ausências nos próximos 30 dias (AusenciasProximas.jsx). */
+.home-rail-nota { margin: -8px 0 12px; color: var(--muted); font-size: var(--font-size-2xs); }
+.home-rail-card .home-rail-dia { white-space: nowrap; }
+.home-rail-link { display: block; text-decoration: none; }
+.home-rail-link:hover { text-decoration: underline; }
+.home-rail-mais + .home-rail-link { margin-top: 6px; }
+
 /* O "Deixar recado" abre o mural (botão), e não mais um link do Teams. */
 button.home-festa-btn,
 button.home-festa-mini { border: none; font-family: inherit; cursor: pointer; }

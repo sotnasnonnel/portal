@@ -140,3 +140,37 @@
 .hum-pessoas-humor { white-space: nowrap; color: var(--ink-soft); }
 .hum-pessoas-humor svg { margin-right: 6px; vertical-align: -4px; }
 .hum-pessoas-coment { min-width: 220px; color: var(--ink-soft); overflow-wrap: anywhere; }
+
+/* Comentário RH (só RH): a tratativa ao lado do comentário da pessoa. */
+.hum-pessoas-rh { min-width: 220px; }
+.hum-rh { display: flex; flex-direction: column; gap: 4px; }
+.hum-rh-lido { color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.hum-rh-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: var(--font-size-xs); color: var(--muted);
+}
+.hum-rh-vazio { color: var(--muted); }
+.hum-rh-add, .hum-rh-editar {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  color: var(--blue); font-size: var(--font-size-xs); font-weight: 600; cursor: pointer;
+}
+.hum-rh-add { font-size: var(--font-size-sm); }
+.hum-rh-add:hover, .hum-rh-editar:hover { text-decoration: underline; }
+.hum-rh-add:focus-visible, .hum-rh-editar:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+.hum-rh-form { display: flex; flex-direction: column; gap: 6px; }
+.hum-rh-texto {
+  width: 100%; min-width: 200px; padding: 6px var(--ctl-pad-x); resize: vertical;
+  border: var(--ctl-border) solid var(--border); border-radius: var(--ctl-radius-sm);
+  background: #fff; color: var(--ink); font: inherit; font-size: var(--font-size-sm);
+}
+.hum-rh-texto:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hum-rh-acoes { display: flex; gap: var(--ctl-gap); }
+.hum-rh-salvar, .hum-rh-cancelar {
+  height: var(--ctl-h-sm); padding: 0 var(--ctl-pad-x); border-radius: var(--ctl-radius-sm);
+  font-size: var(--font-size-sm); font-weight: 600; cursor: pointer;
+}
+.hum-rh-salvar { border: 0; background: var(--blue); color: #fff; }
+.hum-rh-cancelar { border: var(--ctl-border) solid var(--border); background: #fff; color: var(--ink-soft); }
+.hum-rh-salvar:disabled, .hum-rh-cancelar:disabled { opacity: .6; cursor: default; }
+.hum-rh-salvar:focus-visible, .hum-rh-cancelar:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hum-rh-erro { font-size: var(--font-size-xs); color: var(--status-reprovado-fg); }

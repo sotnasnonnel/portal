@@ -5,7 +5,9 @@ import {
   Search, X, Circle, CircleDashed, RotateCcw, Undo2,
 } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
-import { CLASSES_ADM, CAMPOS_EXTRAS_VISIVEIS } from '../../../../config/administrativo';
+import {
+  CLASSES_ADM, CAMPOS_EXTRAS_VISIVEIS, getServico, textoDoPrazo,
+} from '../../../../config/administrativo';
 import SearchSelect from '../../../../components/UI/SearchSelect';
 import { CabecalhoPagina, Carregando, Vazio } from '../components/ui';
 import { listarConfigs, salvarConfigServico, listarPessoas } from '../../lib/chamados';
@@ -97,6 +99,9 @@ export default function ConfigAdm() {
 
   const chaveSel = sel ? `${sel.classeSlug}/${sel.slug}` : null;
   const sujo = !!sel && rascunhoMudou(rascunho, configs[chaveSel]);
+  // Serviço cujo prazo vem do próprio pedido (lanche): o número daqui não vale
+  // para ele, então a tela mostra a regra em vez de um campo que não faz efeito.
+  const prazoDoServicoSel = sel ? getServico(sel.classeSlug, sel.slug)?.prazoTexto : '';
 
   // Fechar a aba com rascunho aberto perde o trabalho sem aviso. A troca de rota
   // dentro do portal fica de fora: o HashRouter não oferece bloqueio de navegação.
@@ -243,9 +248,9 @@ export default function ConfigAdm() {
     if (!c) return 'Não configurado';
     const partes = [];
     partes.push(c.atendente_id ? (nomePessoa[c.atendente_id] || 'Atendente definido') : 'Sem atendente');
-    partes.push(c.sla_dias_uteis
-      ? `Prazo de ${c.sla_dias_uteis} ${c.sla_dias_uteis === 1 ? 'dia útil' : 'dias úteis'}`
-      : 'Sem prazo');
+    const [classeSlug, servicoSlug] = chave.split('/');
+    const prazo = textoDoPrazo(classeSlug, servicoSlug, c.sla_dias_uteis);
+    partes.push(prazo ? `Prazo de ${prazo}` : 'Sem prazo');
     if (c.exige_aprovacao) partes.push('Com alçada');
     const n = (c.campos_extras || []).length;
     if (n) partes.push(`${n} campo${n > 1 ? 's' : ''}`);
@@ -383,7 +388,12 @@ export default function ConfigAdm() {
                     </div>
 
                     <div className="adm-campo">
-                      <label htmlFor="cfg-sla">Prazo de atendimento</label>
+                      <label htmlFor={prazoDoServicoSel ? undefined : 'cfg-sla'}>Prazo de atendimento</label>
+                      {prazoDoServicoSel ? (
+                        <span className="adm-campo-dica">
+                          Definido pelo próprio pedido: {prazoDoServicoSel}. Sábado e domingo não contam.
+                        </span>
+                      ) : (<>
                       <div className="adm-cfg-sla">
                         <input id="cfg-sla" type="number" min="1" className="adm-input"
                           aria-describedby="cfg-sla-dica"
@@ -394,6 +404,7 @@ export default function ConfigAdm() {
                       <span className="adm-campo-dica" id="cfg-sla-dica">
                         Sábado e domingo não contam. Com alçada, o prazo só começa depois da aprovação.
                       </span>
+                      </>)}
                     </div>
                   </div>
 

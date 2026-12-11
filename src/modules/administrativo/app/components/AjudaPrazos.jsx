@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   Timer, X, Loader2, ListChecks, CalendarClock, UserCheck,
 } from 'lucide-react';
-import { CLASSES_ADM, getClasse, getServico } from '../../../../config/administrativo';
+import {
+  CLASSES_ADM, getClasse, getServico, textoDoPrazo,
+} from '../../../../config/administrativo';
 import { listarConfigs } from '../../lib/chamados';
 import { Abas } from './ui';
 import { useFocoDialogo } from './useFocoDialogo';
@@ -142,7 +144,7 @@ export default function AjudaPrazos() {
                                     <small>{c.classeLabel}</small>
                                   </td>
                                   <td className="num">
-                                    {c.sla_dias_uteis} {c.sla_dias_uteis === 1 ? 'dia útil' : 'dias úteis'}
+                                    {textoDoPrazo(c.classe, c.servico, c.sla_dias_uteis)}
                                   </td>
                                 </tr>
                               ))}

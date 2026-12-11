@@ -34,6 +34,7 @@ import SetorAdmModal from './SetorAdmModal';
 import GestaoPessoasModal from './GestaoPessoasModal';
 import HumorDoDia from './HumorDoDia';
 import AniversariantesMes from './AniversariantesMes';
+import AusenciasProximas from './AusenciasProximas';
 import DestaqueDoDia from './DestaqueDoDia';
 import AprovacoesHome from './AprovacoesHome';
 import BuscaPortal from './BuscaPortal';
@@ -480,6 +481,9 @@ export default function Home() {
         <aside className="home-rail" aria-label="Pessoas">
           {/* Tema de Natal: a pessoa fantasiada, grande (pages/Home/CardFantasia.jsx). */}
           {tema === 'natal' && <CardFantasia />}
+          {/* Só para o RH (empresa toda) e para quem tem liderados: o banco
+              devolve a lista vazia aos demais, e o quadro não aparece. */}
+          <AusenciasProximas />
           <AniversariantesMes />
         </aside>
       </main>

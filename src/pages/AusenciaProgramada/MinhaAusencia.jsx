@@ -108,10 +108,19 @@ export default function MinhaAusencia({ mod = MOD_AUSENCIA }) {
       )}
       {resumo.bloqueado && (
         <Alerta tipo="info">
-          Você poderá usar sua {mod.nomeMinusculo} a partir de {fmtDataBr(resumo.dataInicial)}, quando
-          completar o período.
+          {resumo.antecipados.length > 0
+            ? <>Você poderá pedir sua {mod.nomeMinusculo} a partir de {fmtDataBr(resumo.liberaEm)}, data antecipada pelo RH.</>
+            : <>Você poderá usar sua {mod.nomeMinusculo} a partir de {fmtDataBr(resumo.liberaEm || resumo.dataInicial)}, quando
+              completar o período.</>}
         </Alerta>
       )}
+      {!resumo.bloqueado && resumo.antecipados.map((p) => (
+        <Alerta key={`ant-${p.id}`} tipo="info">
+          O RH antecipou {p.dias_antecipados} dia(s) do período {rotuloPeriodo(p)}: você pode pedi-los a partir
+          de {fmtDataBr(p.antecipado_a_partir)}, antes da data inicial ({fmtDataBr(p.data_inicial)}). O restante
+          libera na data inicial.
+        </Alerta>
+      ))}
       {resumo.vencendo.map((p) => (
         <Alerta key={p.id} tipo="aviso">
           Você tem {p.saldo} dia(s) do período {rotuloPeriodo(p)} para usar até {fmtDataBr(p.data_limite)}.

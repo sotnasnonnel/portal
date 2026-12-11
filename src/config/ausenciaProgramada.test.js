@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   diasCorridos, fimPorDias, inicioAlerta, situacaoPeriodo, resumoSaldo, periodoSugerido,
   validarPedido, statusExibido, podeCancelar, podeDecidir, isAusenciaRh,
+  liberadoDesde, diasLiberadosEm, temAntecipacao, textoAntecipacao, validarAntecipacao, colaboradorAtivo,
+  quandoComeca,
 } from './ausenciaProgramada.js';
 
 const HOJE = '2026-09-17';
@@ -112,6 +114,89 @@ test('pedido bloqueado: saldo, passado, período não liberado, sobreposição',
   assert.match(r.erros.join(), /#7/);
   // O próprio pedido em edição não conflita consigo mesmo.
   assert.equal(validarPedido({ periodo: p, inicio: '2026-10-05', fim: '2026-10-06', outras, idAtual: 'x', hoje: HOJE }).ok, true);
+});
+
+// Período ainda em aquisição (data inicial em 2027) que o RH antecipou.
+const antecipado = (extra = {}) => periodo({
+  id: 'ant',
+  inicio_periodo: '2026-01-10',
+  fim_periodo: '2027-01-10',
+  data_inicial: '2027-01-10',
+  data_limite: '2028-01-10',
+  dias_direito: 21,
+  dias_ajuste: 0,
+  dias_adicionais: 0,
+  antecipado_a_partir: '2026-10-01',
+  dias_antecipados: 10,
+  dias_antecipados_usados: 0,
+  ...extra,
+});
+
+test('antecipação: libera só os dias antecipados, a partir da nova data', () => {
+  const p = antecipado();
+  assert.equal(liberadoDesde(p), '2026-10-01');
+  assert.equal(liberadoDesde(periodo()), '2025-08-20');
+  assert.equal(diasLiberadosEm(p, '2026-09-30'), 0);
+  assert.equal(diasLiberadosEm(p, '2026-10-01'), 10);
+  assert.equal(diasLiberadosEm(antecipado({ dias_antecipados_usados: 4 }), '2026-10-01'), 6);
+  // Na data inicial vale o saldo inteiro, como sempre.
+  assert.equal(diasLiberadosEm(p, '2027-01-10'), 21);
+  assert.equal(temAntecipacao(p, HOJE), true);
+  assert.equal(temAntecipacao(p, '2027-01-10'), false);
+  assert.match(textoAntecipacao(antecipado({ dias_antecipados_usados: 4 })), /10 dia\(s\) liberados desde 01\/10\/2026 \(4 em uso\)/);
+});
+
+test('antecipação: pedido antes da data inicial cabe na antecipação ou é barrado', () => {
+  const p = antecipado();
+  assert.equal(validarPedido({ periodo: p, inicio: '2026-10-05', fim: '2026-10-14', hoje: HOJE }).ok, true);
+  assert.match(
+    validarPedido({ periodo: p, inicio: '2026-09-20', fim: '2026-09-21', hoje: HOJE }).erros.join(),
+    /a partir de 01\/10\/2026/,
+  );
+  assert.match(
+    validarPedido({ periodo: antecipado({ dias_antecipados_usados: 8 }), inicio: '2026-10-05', fim: '2026-10-07', hoje: HOJE }).erros.join(),
+    /2 dia\(s\) antecipado\(s\) pelo RH livre\(s\) e o pedido usa 3/,
+  );
+  // Depois da data inicial, a antecipação não limita.
+  assert.equal(validarPedido({ periodo: p, inicio: '2027-01-10', fim: '2027-01-30', hoje: HOJE }).ok, true);
+});
+
+test('antecipação: resumo e período sugerido enxergam os dias liberados', () => {
+  const r = resumoSaldo([antecipado()], '2026-10-01');
+  assert.equal(r.bloqueado, false);
+  assert.equal(r.saldo, 10);
+  assert.equal(r.antecipados.length, 1);
+  assert.equal(resumoSaldo([antecipado()], HOJE).bloqueado, true);
+  assert.equal(resumoSaldo([antecipado()], HOJE).liberaEm, '2026-10-01');
+  assert.equal(periodoSugerido([antecipado()], '2026-10-05').id, 'ant');
+  assert.equal(periodoSugerido([antecipado({ dias_antecipados_usados: 10 })], '2026-10-05'), null);
+});
+
+test('antecipação: validação do formulário do RH', () => {
+  const p = antecipado({ antecipado_a_partir: null, dias_antecipados: null });
+  assert.equal(validarAntecipacao({ periodo: p, aPartir: '2026-10-01', dias: 10, motivo: 'Pedido do gestor' }).ok, true);
+  const erros = (x) => validarAntecipacao({ periodo: p, motivo: 'ok', dias: 5, aPartir: '2026-10-01', ...x }).erros.join();
+  assert.match(erros({ aPartir: '2027-01-10' }), /não antecipa nada/);
+  assert.match(erros({ aPartir: '2025-12-01' }), /antes do início do período/);
+  assert.match(erros({ dias: 0 }), /quantos dias/);
+  assert.match(erros({ dias: 22 }), /21 dia\(s\) de direito/);
+  assert.match(erros({ motivo: '  ' }), /motivo/);
+  assert.match(
+    validarAntecipacao({ periodo: antecipado({ dias_antecipados_usados: 6 }), aPartir: '2026-10-01', dias: 5, motivo: 'x' }).erros.join(),
+    /não pode ser menor/,
+  );
+});
+
+test('desligado sai da lista ativa; sem a coluna conta como ativo', () => {
+  assert.equal(colaboradorAtivo(periodo()), true);
+  assert.equal(colaboradorAtivo(periodo({ colaborador_ativo: true })), true);
+  assert.equal(colaboradorAtivo(periodo({ colaborador_ativo: false })), false);
+});
+
+test('quadro da Home: quando a ausência começa', () => {
+  assert.equal(quandoComeca('2026-09-17', HOJE), 'hoje');
+  assert.equal(quandoComeca('2026-09-18', HOJE), 'amanhã');
+  assert.equal(quandoComeca('2026-10-17', HOJE), 'em 30 dias');
 });
 
 test('campos obrigatórios', () => {

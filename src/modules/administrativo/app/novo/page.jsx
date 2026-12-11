@@ -6,7 +6,9 @@ import {
   ArrowLeft, Paperclip, X, Send, AlertCircle, FileText, CheckCircle2, Loader2, Star,
   Layers, Clock,
 } from 'lucide-react';
-import { getClasse, getServico, assuntoDoServico } from '../../../../config/administrativo';
+import {
+  getClasse, getServico, assuntoDoServico, diasDoPrazo,
+} from '../../../../config/administrativo';
 import { useAuth } from '../../../../contexts/AuthContext';
 import {
   criarChamado, criarMobilizacaoComAdicionais, buscarConfigServico, listarPessoas,
@@ -290,6 +292,9 @@ export default function NovoChamadoAdm() {
   if (!srv) return <Navigate to="/administrativo/novo" replace />;
 
   const Icon = cls.icon;
+  // Em quase todo serviço é o número da configuração; no lanche muda com o que
+  // foi marcado, e o cabeçalho acompanha enquanto a pessoa preenche.
+  const diasPrazo = config ? diasDoPrazo(classe, servico, extras, config.sla_dias_uteis) : null;
 
   // Tudo que os validadores têm a dizer, ligado aos campos. A decisão de barrar
   // o envio continua nas mesmas validações de `enviar`; daqui sai só o desenho.
@@ -438,11 +443,12 @@ export default function NovoChamadoAdm() {
           {cls.label !== srv.label && <small>{cls.label}</small>}
           {/* "Quanto tempo demora?" é a dúvida de quem está pedindo, e até aqui
               a resposta só existia no relógio da barra. Vem da configuração do
-              serviço, nunca de texto fixo. */}
-          {!sucesso && config?.sla_dias_uteis > 0 && (
+              serviço, ou do próprio pedido quando ele define o prazo (lanche). */}
+          {!sucesso && diasPrazo > 0 && (
             <small className="adm-form-prazo">
               <Clock size={13} aria-hidden="true" />
-              Prazo de atendimento: {config.sla_dias_uteis} {config.sla_dias_uteis === 1 ? 'dia útil' : 'dias úteis'}, contados depois da aprovação
+              Prazo de atendimento: {diasPrazo} {diasPrazo === 1 ? 'dia útil' : 'dias úteis'}
+              {config.exige_aprovacao ? ', contados depois da aprovação' : ''}
             </small>
           )}
         </div>

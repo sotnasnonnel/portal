@@ -17,6 +17,10 @@
  */
 
 import { SCHEMA_PLANO_SAUDE, documentosDoPlano, motivoEscolhido } from './planoSaude.js';
+import {
+  LANCHE_OPCOES, LANCHE_OUTROS, LANCHE_DIAS_OUTROS, lanchePedeOutros, prazoDoPedido,
+} from '../../../../../config/administrativo.js';
+import { venceEmDiasUteis, paraIso } from '../../../../../utils/diasUteis.js';
 
 const TIPOS_EQUIP_TI = ['Notebook', 'Desktop', 'Monitor', 'Teclado', 'Mouse', 'Headset'];
 
@@ -112,6 +116,27 @@ const viajante = (rotuloPessoa) => [
   { chave: 'email', rotulo: 'E-mail', tipo: 'texto', obrigatorio: false },
   cc(),
 ];
+
+/**
+ * A reunião cai antes do fim do prazo do pedido? O prazo conta de agora (o
+ * lanche não passa por aprovação), em dias úteis. Compara só a data: pedir
+ * hoje às 10h para amanhã às 10h está no limite, e não deve assustar ninguém.
+ *
+ * Avisa e não barra: o Atendimento às vezes dá conta, e quem pede em cima da
+ * hora precisa saber que não é garantido, não ficar sem poder pedir.
+ *
+ * @param agora injetável para teste
+ */
+export function avisoDataDoLanche(valores = {}, agora = new Date()) {
+  if (!valores.data) return '';
+  const dias = prazoDoPedido('lanches', 'pedido-lanche', valores);
+  const limite = paraIso(venceEmDiasUteis(agora, dias));
+  if (!limite || valores.data >= limite) return '';
+  const [ano, mes, dia] = limite.split('-');
+  return `O prazo deste pedido é de ${dias} ${dias === 1 ? 'dia útil' : 'dias úteis'}: `
+    + `ele fica garantido para reuniões a partir de ${dia}/${mes}/${ano}. `
+    + 'Para antes disso, combine também direto com o Atendimento.';
+}
 
 export const SCHEMAS = {
   // ---------------- Compras ----------------
@@ -283,6 +308,28 @@ export const SCHEMAS = {
     { chave: 'custo_previsto', rotulo: 'Custo previsto', tipo: 'numero', formato: 'moeda', obrigatorio: false },
     { chave: 'incluso_custo', rotulo: 'Incluso no custo', tipo: 'texto_longo', obrigatorio: false },
     observacao(),
+  ],
+
+  // ---------------- Lanches ----------------
+  // A chave é `lanches`, e não `itens`: `itens` é o pedido de EPI, um array de
+  // objetos que a tela do chamado esconde (CAMPOS_OCULTOS).
+  'lanches/pedido-lanche': [
+    {
+      chave: 'lanches', rotulo: 'O que vai ser servido', tipo: 'selecao_multipla', obrigatorio: true,
+      opcoes: LANCHE_OPCOES,
+      avisoPor: (v) => (lanchePedeOutros(v)
+        ? `Com "${LANCHE_OUTROS}" o prazo passa a ser de ${LANCHE_DIAS_OUTROS} dias úteis: são itens que precisam ser comprados.`
+        : ''),
+    },
+    // Só aparece (e só é exigido) com "Outros" marcado.
+    {
+      chave: 'outros_itens', rotulo: 'O que mais precisa', tipo: 'texto_longo', obrigatorio: true,
+      aplica: lanchePedeOutros,
+    },
+    { chave: 'data', rotulo: 'Data', tipo: 'data', obrigatorio: true, avisoPor: (v) => avisoDataDoLanche(v) },
+    { chave: 'horario', rotulo: 'Horário', tipo: 'hora', obrigatorio: true },
+    { chave: 'qtd_pessoas', rotulo: 'Quantidade de pessoas', tipo: 'numero', inteiro: true, minimo: 1, obrigatorio: true },
+    { chave: 'sala', rotulo: 'Sala de reunião', tipo: 'texto', obrigatorio: true },
   ],
 
   // ---------------- Atendimento DP ----------------

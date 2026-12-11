@@ -53,3 +53,22 @@ test('o catálogo de chamados continua de pé (o card novo não mexeu nele)', ()
   assert.ok(CLASSES_ADM.length >= 10);
   assert.ok(CLASSES_ADM.every((c) => c.servicos?.length));
 });
+
+test('prazo do lanche: 1 dia útil, 3 com "Outros"; os demais serviços seguem a configuração', async () => {
+  const { prazoDoPedido, diasDoPrazo, textoDoPrazo } = await import('./administrativo.js');
+  assert.equal(prazoDoPedido('lanches', 'pedido-lanche', { lanches: ['Café'] }), 1);
+  assert.equal(prazoDoPedido('lanches', 'pedido-lanche', { lanches: ['Café', 'Outros'] }), 3);
+  assert.equal(prazoDoPedido('lanches', 'pedido-lanche', {}), 1);
+  assert.equal(prazoDoPedido('lanches', 'pedido-lanche', null), 1);
+  assert.equal(prazoDoPedido('uber', 'viagem-uber', { lanches: ['Outros'] }), null);
+
+  // O do pedido manda mesmo com outro número na configuração.
+  assert.equal(diasDoPrazo('lanches', 'pedido-lanche', { lanches: ['Outros'] }, 1), 3);
+  assert.equal(diasDoPrazo('uber', 'viagem-uber', {}, 2), 2);
+  assert.equal(diasDoPrazo('uber', 'viagem-uber', {}, undefined), null);
+
+  assert.match(textoDoPrazo('lanches', 'pedido-lanche', 1), /3 dias úteis/);
+  assert.equal(textoDoPrazo('uber', 'viagem-uber', 1), '1 dia útil');
+  assert.equal(textoDoPrazo('uber', 'viagem-uber', 2), '2 dias úteis');
+  assert.equal(textoDoPrazo('uber', 'viagem-uber', null), '');
+});

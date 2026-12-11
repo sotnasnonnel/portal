@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Users, LayoutDashboard, AlertTriangle, CalendarDays, Download, Pencil, UserPlus, RefreshCw, Wallet,
-  UserMinus, Undo2, ChevronDown, ChevronRight,
+  UserMinus, Undo2, ChevronDown, ChevronRight, FastForward,
 } from 'lucide-react';
 import {
-  csv, diaISO, diasAteLimite, fmtDataBr, isAusenciaRh, rotuloPeriodo, situacaoPeriodo, statusExibido,
-  statusLabel, SITUACAO_LABEL,
+  colaboradorAtivo, csv, diaISO, diasAteLimite, fmtDataBr, isAusenciaRh, rotuloPeriodo, situacaoPeriodo,
+  statusExibido, statusLabel, SITUACAO_LABEL,
 } from '../../config/ausenciaProgramada';
 import { useAuth } from '../../contexts/AuthContext';
 import { MOD_AUSENCIA } from '../../config/modulosAusencia';
 import { servicoAusencia } from '../../services/ausenciaProgramada';
 import {
-  Alerta, ModalPeriodo, ModalTirados, SituacaoPeriodo, StatCard, StatusBadge,
+  Alerta, ModalAntecipar, ModalLancamento, ModalPeriodo, ModalTirados, SituacaoPeriodo, StatCard, StatusBadge,
 } from './componentes';
 import { useRecarregarAoMudar } from './useRecarregarAoMudar';
 import TableScroll from '../../components/UI/TableScroll';
@@ -50,6 +50,8 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(null); // { periodo } | { colaborador }
   const [corrigindoTirados, setCorrigindoTirados] = useState(null); // periodo
+  const [editandoLancamento, setEditandoLancamento] = useState(null); // pedido aprovado
+  const [antecipando, setAntecipando] = useState(null); // periodo
   const [gerando, setGerando] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -80,31 +82,37 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
 
   const hoje = diaISO();
 
+  // Desligados (colaboradores.ativo = false) saem das listas e dos totais e
+  // ficam só no filtro "Desligados", para consulta (pedido do RH, 11/12/2026).
   const comSituacao = useMemo(
-    () => periodos.map((p) => ({ ...p, situacao: situacaoPeriodo(p, hoje) })),
+    () => periodos.map((p) => ({ ...p, situacao: situacaoPeriodo(p, hoje), ativo: colaboradorAtivo(p) })),
     [periodos, hoje],
   );
+  const ativos = useMemo(() => comSituacao.filter((p) => p.ativo), [comSituacao]);
+  const desligados = useMemo(() => comSituacao.filter((p) => !p.ativo), [comSituacao]);
+  const idsDesligados = useMemo(() => new Set(desligados.map((p) => p.colaborador_id)), [desligados]);
 
   const stats = useMemo(() => ({
-    pessoas: new Set(periodos.map((p) => p.colaborador_id)).size,
-    saldo: comSituacao
+    pessoas: new Set(ativos.map((p) => p.colaborador_id)).size,
+    saldo: ativos
       .filter((p) => ['disponivel', 'vencendo'].includes(p.situacao))
       .reduce((t, p) => t + p.saldo, 0),
-    vencendo: comSituacao.filter((p) => p.situacao === 'vencendo').length,
-    vencido: comSituacao.filter((p) => p.situacao === 'vencido').length,
+    vencendo: ativos.filter((p) => p.situacao === 'vencendo').length,
+    vencido: ativos.filter((p) => p.situacao === 'vencido').length,
     proximas: pedidos.filter((s) => s.status === 'aprovada' && s.data_fim >= hoje).length,
     pendentes: pedidos.filter((s) => s.status === 'pendente').length,
-  }), [comSituacao, pedidos, periodos, hoje]);
+  }), [ativos, pedidos, hoje]);
 
   const q = normal(busca);
 
   const periodosFiltrados = useMemo(() => {
-    let l = comSituacao;
+    let l = filtro === 'desligados' ? desligados : ativos;
     if (filtro === 'atuais') l = l.filter((p) => p.situacao !== 'sem_saldo' || p.data_limite >= hoje);
+    else if (filtro === 'desligados') { /* o arquivo inteiro, sem filtro de situação */ }
     else if (filtro !== 'todos') l = l.filter((p) => p.situacao === filtro);
     if (q) l = l.filter((p) => normal(p.colaborador_nome).includes(q) || normal(p.superior_nome).includes(q));
     return l;
-  }, [comSituacao, filtro, q, hoje]);
+  }, [ativos, desligados, filtro, q, hoje]);
 
   const pedidosFiltrados = useMemo(() => {
     let l = pedidos;
@@ -133,13 +141,15 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
       baixar(`${mod.arquivo}_saldos.csv`, [
         ['Colaborador', 'Funcao', 'Modalidade', 'Gestor', 'Inicio Periodo', 'Fim Periodo', 'Data Inicial',
           'Data Limite', 'Direito', 'Ajuste', 'Motivo Ajuste', 'Adicionais', 'Tirados', 'Agendados', 'Pendentes', 'Saldo',
-          'Situacao', 'Dias ate a Data Limite', 'Observacao'],
+          'Situacao', 'Dias ate a Data Limite', 'Observacao', 'Antecipado a partir de', 'Dias Antecipados',
+          'Motivo Antecipacao', 'Ativo'],
         ...periodosFiltrados.map((p) => [
           p.colaborador_nome, p.colaborador_funcao, p.colaborador_formato, p.superior_nome,
           fmtDataBr(p.inicio_periodo), fmtDataBr(p.fim_periodo), fmtDataBr(p.data_inicial),
           fmtDataBr(p.data_limite), p.dias_direito, p.dias_ajuste, p.ajuste_motivo, p.dias_adicionais ?? 0, p.dias_tirados,
           p.dias_agendados, p.dias_pendentes, p.saldo, SITUACAO_LABEL[p.situacao], diasAteLimite(p, hoje),
-          p.observacao,
+          p.observacao, p.antecipado_a_partir ? fmtDataBr(p.antecipado_a_partir) : '', p.dias_antecipados ?? '',
+          p.antecipacao_motivo, p.ativo ? 'Sim' : 'Nao',
         ]),
       ]);
     } else {
@@ -219,7 +229,8 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
 
   const FILTROS = aba === 'saldos'
     ? [['atuais', 'Atuais'], ['disponivel', 'Disponível'], ['vencendo', 'Data limite próxima'],
-      ['vencido', 'Data limite passou'], ['em_aquisicao', 'Em aquisição'], ['todos', 'Todos']]
+      ['vencido', 'Data limite passou'], ['em_aquisicao', 'Em aquisição'], ['todos', 'Todos'],
+      ...(desligados.length ? [['desligados', `Desligados (${idsDesligados.size})`]] : [])]
     : [['todos', 'Todos'], ['pendente', 'Pendentes'], ['proximas', 'Aprovadas a acontecer']];
 
   return (
@@ -402,6 +413,13 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
           ))}
         </div>
 
+        {aba === 'saldos' && filtro === 'desligados' && (
+          <Alerta tipo="info">
+            Colaboradores desligados (inativos no cadastro). Os períodos e lançamentos ficam aqui só para
+            consulta: não entram nas outras listas nem nos totais do painel.
+          </Alerta>
+        )}
+
         <TableScroll>
           {aba === 'saldos' ? (
             <table className="data-table">
@@ -427,7 +445,8 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
                     <td>
                       {p.colaborador_nome}
                       <div className="ap-sub">
-                        {[p.colaborador_formato, p.superior_nome && `Gestor: ${p.superior_nome}`].filter(Boolean).join(' · ') || '—'}
+                        {[!p.ativo && 'Desligado', p.colaborador_formato, p.superior_nome && `Gestor: ${p.superior_nome}`]
+                          .filter(Boolean).join(' · ') || '—'}
                       </div>
                     </td>
                     <td>{rotuloPeriodo(p)}</td>
@@ -471,6 +490,15 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
                         <button className="btn-icon" title="Corrigir período" onClick={() => setEditando({ periodo: p })}>
                           <Pencil size={16} />
                         </button>
+                        {/* Antecipar só faz sentido antes da data inicial, e
+                            não para quem já saiu da empresa. */}
+                        {p.ativo && p.data_inicial > hoje && (
+                          <button className="btn-icon"
+                            title={p.antecipado_a_partir ? 'Alterar antecipação' : 'Antecipar'}
+                            onClick={() => setAntecipando(p)}>
+                            <FastForward size={16} />
+                          </button>
+                        )}
                         {/* Tirar do controle também aqui: é nesta tabela que o
                             RH vê quem não deveria estar na lista. */}
                         {mod.controlePessoas && (
@@ -499,13 +527,20 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
                   <th>Data limite</th>
                   <th>Status</th>
                   <th>Gestor</th>
+                  {ehRh && <th>Ações</th>}
                 </tr>
               </thead>
               <tbody>
                 {pedidosFiltrados.map((s) => (
                   <tr key={s.id}>
                     <td>#{s.numero}</td>
-                    <td>{s.colaborador_nome}<div className="ap-sub">{s.colaborador_funcao || '—'}</div></td>
+                    <td>
+                      {s.colaborador_nome}
+                      <div className="ap-sub">
+                        {[idsDesligados.has(s.colaborador_id) && 'Desligado', s.colaborador_funcao]
+                          .filter(Boolean).join(' · ') || '—'}
+                      </div>
+                    </td>
                     <td>
                       {fmtDataBr(s.data_inicio)} a {fmtDataBr(s.data_fim)}
                       {s.origem === 'importacao' && <div className="ap-sub">Importado da planilha</div>}
@@ -519,10 +554,22 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
                       )}
                     </td>
                     <td>{s.aprovador_nome || '—'}</td>
+                    {ehRh && (
+                      <td>
+                        {/* Só o aprovado: o pendente ainda é do gestor decidir,
+                            e o cancelado/reprovado já não pesa no saldo. */}
+                        {s.status === 'aprovada' && (
+                          <button className="btn-icon" title="Editar datas ou cancelar"
+                            onClick={() => setEditandoLancamento(s)}>
+                            <Pencil size={16} />
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
                 {pedidosFiltrados.length === 0 && (
-                  <tr><td colSpan={7} className="table-empty">Nenhum pedido encontrado.</td></tr>
+                  <tr><td colSpan={ehRh ? 8 : 7} className="table-empty">Nenhum pedido encontrado.</td></tr>
                 )}
               </tbody>
             </table>
@@ -546,6 +593,40 @@ export default function VisaoGeralAusencia({ mod = MOD_AUSENCIA, escopo = 'equip
             }
             setCorrigindoTirados(null);
             setOkMsg('Dias tirados corrigidos.');
+            await carregar();
+          }}
+        />
+      )}
+
+      {editandoLancamento && (
+        <ModalLancamento
+          lancamento={editandoLancamento}
+          onClose={() => setEditandoLancamento(null)}
+          onSalvar={async (campos) => {
+            await api.editarLancamento(editandoLancamento.id, campos);
+            setEditandoLancamento(null);
+            setOkMsg(`Lançamento #${editandoLancamento.numero} alterado. O saldo já considera as datas novas.`);
+            await carregar();
+          }}
+          onCancelarLancamento={async (motivo) => {
+            await api.cancelar(editandoLancamento.id, { motivo });
+            setEditandoLancamento(null);
+            setOkMsg(`Lançamento #${editandoLancamento.numero} cancelado: ${editandoLancamento.dias} dia(s) voltaram para o saldo.`);
+            await carregar();
+          }}
+        />
+      )}
+
+      {antecipando && (
+        <ModalAntecipar
+          periodo={antecipando}
+          onClose={() => setAntecipando(null)}
+          onSalvar={async (campos) => {
+            await api.antecipar(antecipando.id, campos);
+            setAntecipando(null);
+            setOkMsg(campos.aPartir
+              ? `${antecipando.colaborador_nome}: ${campos.dias} dia(s) liberados a partir de ${fmtDataBr(campos.aPartir)}. O profissional foi avisado e já pode pedir pelo portal.`
+              : `${antecipando.colaborador_nome}: antecipação desfeita. O período volta a liberar em ${fmtDataBr(antecipando.data_inicial)}.`);
             await carregar();
           }}
         />

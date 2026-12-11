@@ -39,3 +39,13 @@ test('"outra pessoa" sem escolher ninguém não passa', () => {
   assert.equal(validarParaQuem({ ...base, paraQuem: PARA_MIM }), '');
   assert.equal(validarParaQuem({ classe: 'mobilizacao', servico: 'mobilizacao', paraQuem: PARA_OUTRA }), '');
 });
+
+// O lanche é da reunião: perguntar "para quem" faria as férias de quem pediu
+// adiarem o prazo de um café que outra pessoa vai servir.
+test('lanche não pergunta para quem é e fica sem colaborador', () => {
+  const base = { classe: 'lanches', servico: 'pedido-lanche', solicitanteId: 'eu' };
+  assert.equal(perguntaParaQuem('lanches', 'pedido-lanche'), false);
+  assert.equal(colaboradorDoChamado({ ...base, paraQuem: PARA_MIM }), null);
+  assert.equal(colaboradorDoChamado({ ...base, paraQuem: PARA_OUTRA, outraPessoaId: 'p3' }), null);
+  assert.equal(validarParaQuem({ ...base, paraQuem: PARA_OUTRA, outraPessoaId: '' }), '');
+});

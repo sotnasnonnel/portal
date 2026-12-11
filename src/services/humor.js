@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { alertaRh } from '../config/humor';
 
 // Humor do dia e aniversariantes do mês. Tudo por RPC
 // (supabase/supabase_migration_humor_aniversariantes.sql e
@@ -15,6 +16,36 @@ export async function registrarHumor(valor, comentario = '') {
     p_humor: valor, p_comentario: comentario,
   });
   checar(error);
+  // Depois de gravado, e sem esperar: o e-mail nunca atrasa nem derruba a
+  // marcação. Vale para a carinha e para o comentário salvo depois — é assim
+  // que o motivo escrito em seguida chega ao RH num segundo e-mail.
+  if (alertaRh(valor)) avisarRh();
+}
+
+/**
+ * Alerta ao RH (Edge Function notify-humor-rh). O corpo vai vazio de
+ * propósito: a função tira a pessoa do login e lê humor e comentário no banco,
+ * e é o banco que decide se há o que mandar (no máximo dois e-mails por dia).
+ * Best-effort: se falhar, a resposta continua no painel do RH.
+ */
+async function avisarRh() {
+  try {
+    await supabase.functions.invoke('notify-humor-rh', { body: {} });
+  } catch (err) {
+    console.warn('[notify-humor-rh] falhou:', err?.message);
+  }
+}
+
+/**
+ * Só RH: grava o Comentário RH (a tratativa) de uma resposta. Texto vazio
+ * apaga. Devolve { comentario_rh, comentario_rh_autor, comentario_rh_em }.
+ */
+export async function salvarComentarioRh(registroId, texto) {
+  const { data, error } = await supabase.rpc('humor_salvar_comentario_rh', {
+    p_registro: registroId, p_texto: texto,
+  });
+  checar(error);
+  return data?.[0] ?? { comentario_rh: null, comentario_rh_autor: null, comentario_rh_em: null };
 }
 
 /** O que eu marquei hoje: { humor, comentario }, ou null. */
@@ -24,7 +55,10 @@ export async function meuHumorHoje() {
   return data?.[0] ?? null;
 }
 
-/** Só RH: { dia, colaborador_id, nome, funcao, humor, comentario }, do mais recente. */
+/**
+ * Só RH, do mais recente: { dia, colaborador_id, nome, funcao, humor, comentario,
+ * registro_id, comentario_rh, comentario_rh_autor, comentario_rh_em }.
+ */
 export async function respostasHumor({ de, ate }) {
   const { data, error } = await supabase.rpc('humor_respostas', { p_de: de, p_ate: ate });
   checar(error);

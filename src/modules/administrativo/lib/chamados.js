@@ -14,7 +14,9 @@ import { venceEmISO } from './prazo';
 import { contarNaoLidas } from './painel';
 import { temAvaliacao } from './satisfacao';
 import { desdobrarMobilizacao } from './desdobramento';
-import { getClasse, getServico } from '../../../config/administrativo';
+import {
+  getClasse, getServico, prazoDoPedido, diasDoPrazo,
+} from '../../../config/administrativo';
 import { chavesDePessoa } from '../app/novo/formularios/schemas';
 import { precisaDesmob, desmobDaMovimentacao } from '../app/novo/formularios/mobilizacao';
 import { notificarChamadoAdm } from '../../../services/notificarChamadoAdm';
@@ -472,8 +474,14 @@ export async function criarChamado({
     anexos.push(documento ? { ...enviado, documento } : enviado);
   }
 
+  // Prazo do pedido (lanche: 1 ou 3 dias conforme o que foi marcado) ou o da
+  // configuração. O do pedido vai gravado no chamado: aprovar, liberar e o
+  // gatilho de ausência do banco recalculam o vencimento, e precisam do mesmo
+  // número que o solicitante viu na tela.
+  const doPedido = prazoDoPedido(classe, servico, campos);
+  const dias = doPedido ?? cfg.sla_dias_uteis;
   const agora = new Date();
-  const vence = exigeAprovacao ? null : venceEmISO(agora, cfg.sla_dias_uteis);
+  const vence = exigeAprovacao ? null : venceEmISO(agora, dias);
 
   const { data: chamado, error } = await supabase
     .from('chamados_adm')
@@ -490,6 +498,9 @@ export async function criarChamado({
       exige_aprovacao: exigeAprovacao,
       status: exigeAprovacao ? 'aguardando_aprovacao' : 'aberto',
       sla_vence_em: vence,
+      // Só no serviço que define o prazo pelo pedido; nos demais a coluna fica
+      // nula e vale a configuração, como sempre valeu.
+      ...(doPedido ? { sla_dias_uteis: doPedido } : {}),
       // Só vai no insert quando existe: chamado avulso não tem origem, e mandar
       // a coluna com null em todo insert acoplaria o fluxo comum a esta feature.
       ...(origemChamadoId ? { origem_chamado_id: origemChamadoId } : {}),
@@ -528,7 +539,7 @@ export async function criarChamado({
           status: 'aberto',
           exige_aprovacao: false,
           analise_em: new Date().toISOString(),
-          sla_vence_em: venceEmISO(new Date(), cfg.sla_dias_uteis),
+          sla_vence_em: venceEmISO(new Date(), dias),
         })
         .eq('id', chamado.id);
       throw new Error(
@@ -738,10 +749,11 @@ export async function listarMeusChamados(solicitanteId, { fechados = false } = {
 export async function liberarSemAprovacao(chamadoId) {
   const { data: chamado } = await supabase
     .from('chamados_adm')
-    .select('classe, servico, numero')
+    .select('classe, servico, numero, campos')
     .eq('id', chamadoId)
     .maybeSingle();
   const cfg = chamado ? await buscarConfigServico(chamado.classe, chamado.servico) : null;
+  const dias = chamado ? diasDoPrazo(chamado.classe, chamado.servico, chamado.campos, cfg?.sla_dias_uteis) : null;
 
   const { data, error } = await supabase
     .from('chamados_adm')
@@ -749,7 +761,7 @@ export async function liberarSemAprovacao(chamadoId) {
       status: 'aberto',
       exige_aprovacao: false,
       analise_em: new Date().toISOString(),
-      sla_vence_em: venceEmISO(new Date(), cfg?.sla_dias_uteis),
+      sla_vence_em: venceEmISO(new Date(), dias),
       updated_at: new Date().toISOString(),
     })
     .eq('id', chamadoId)
@@ -862,9 +874,11 @@ export async function decidirChamado({ chamadoId, etapaId, aprovar, justificativ
   }
 
   const { data: chamado } = await supabase
-    .from('chamados_adm').select('classe, servico').eq('id', chamadoId).maybeSingle();
+    .from('chamados_adm').select('classe, servico, campos').eq('id', chamadoId).maybeSingle();
   const cfg = chamado ? await buscarConfigServico(chamado.classe, chamado.servico) : null;
-  const vence = venceEmISO(agora, cfg?.sla_dias_uteis);
+  const vence = venceEmISO(agora, chamado
+    ? diasDoPrazo(chamado.classe, chamado.servico, chamado.campos, cfg?.sla_dias_uteis)
+    : null);
 
   const { data, error } = await supabase
     .from('chamados_adm')
