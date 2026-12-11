@@ -7,7 +7,7 @@ import {
   EMPRESAS, STATUS_CONCESSAO, MIN_JUSTIFICATIVA, rotuloEmpresa, formatarMoeda,
 } from '../../../../config/gestaoAjudaCusto';
 import {
-  listarConcessoes, atualizarConcessao, cancelarConcessao, excluirConcessao, requisicoesAReceber, reprocessarRequisicao,
+  listarConcessoes, atualizarConcessao, definirComplemento, cancelarConcessao, excluirConcessao, requisicoesAReceber, reprocessarRequisicao,
 } from '../../lib/dados';
 import { dataBr, dataHoraBr, normalizar, digitos } from '../../../fechamentoPj/lib/formato';
 import TableScroll from '../../../../components/UI/TableScroll';
@@ -154,6 +154,7 @@ export default function Concessoes() {
                       <span className="pj-num pj-num--forte">{formatarMoeda(c.valor_mensal)}</span>
                       <div className="pj-sub pj-num">
                         Alim. {formatarMoeda(c.alimentacao)} · Mob. {formatarMoeda(c.mobilidade)} · Mor. {formatarMoeda(c.moradia)}
+                        {Number(c.complemento) > 0 && <> · Compl. {formatarMoeda(c.complemento)}</>}
                       </div>
                     </td>
                     <td>
@@ -280,21 +281,35 @@ export default function Concessoes() {
   );
 }
 
+/** Valor em reais digitado em pt-BR, zero ou positivo ("1.234,56"). Vazio = 0; NaN se inválido. */
+function lerValor(texto) {
+  let t = String(texto ?? '').replace(/R\$/gi, '').replace(/\s/g, '');
+  if (!t) return 0;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  return Number(t);
+}
+
 function ModalEditar({ concessao: c, onFechar, onSalvo }) {
   const [form, setForm] = useState({
     empresa: c.empresa || '', obra: c.obra || '', cpf: c.cpf || '', codigoRm: c.codigo_rm || '', centroCusto: c.centro_custo || '',
+    complemento: Number(c.complemento) ? String(c.complemento).replace('.', ',') : '',
   });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const cpfInvalido = form.cpf && digitos(form.cpf).length !== 11;
+  const complemento = lerValor(form.complemento);
+  const complementoInvalido = Number.isNaN(complemento);
 
   async function salvar() {
     setSalvando(true);
     setErro('');
     try {
       await atualizarConcessao({ id: c.id, ...form });
+      if (complemento !== Number(c.complemento || 0)) await definirComplemento(c.id, complemento);
       await onSalvo();
     } catch (e) {
       setErro(e.message);
@@ -311,7 +326,7 @@ function ModalEditar({ concessao: c, onFechar, onSalvo }) {
       rodape={(
         <>
           <button type="button" className="btn btn-ghost" onClick={onFechar} disabled={salvando}>Cancelar</button>
-          <button type="button" className="btn btn-primary" onClick={salvar} disabled={salvando || cpfInvalido}>
+          <button type="button" className="btn btn-primary" onClick={salvar} disabled={salvando || cpfInvalido || complementoInvalido}>
             {salvando ? 'Salvando…' : 'Salvar'}
           </button>
         </>
@@ -319,7 +334,8 @@ function ModalEditar({ concessao: c, onFechar, onSalvo }) {
     >
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       <p className="pj-sub ac-conc-nota">
-        Coligada e obra também seguem para os lançamentos que ainda não entraram em lote.
+        Coligada e obra também seguem para os lançamentos que ainda não entraram em lote. O complemento entra no
+        valor mensal e corrige os lançamentos que ainda estão com o DP; os que já foram ao gestor, ajuste na Conferência.
       </p>
       <div className="pj-form-grid">
         <Campo rotulo="Coligada" dica="Sem coligada o item não pode ser encaminhado ao gestor.">
@@ -330,6 +346,11 @@ function ModalEditar({ concessao: c, onFechar, onSalvo }) {
         </Campo>
         <Campo rotulo="Obra">
           <input type="text" className="form-input" value={form.obra} onChange={set('obra')} />
+        </Campo>
+        <Campo rotulo="Compl. salário / Adic. 25% (R$)" dica="Mensal, somado ao valor. Vazio = sem complemento."
+          erro={complementoInvalido ? 'Informe um valor válido, como 1.234,56.' : null}>
+          <input type="text" className="form-input" inputMode="decimal" value={form.complemento}
+            onChange={set('complemento')} placeholder="0,00" />
         </Campo>
         <Campo rotulo="CPF" dica="Necessário para a planilha de recarga do iFood." erro={cpfInvalido ? 'O CPF tem 11 dígitos.' : null}>
           <input type="text" className="form-input" inputMode="numeric" value={form.cpf} onChange={set('cpf')} />

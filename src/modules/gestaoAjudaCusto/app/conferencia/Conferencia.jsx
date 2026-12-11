@@ -10,7 +10,7 @@ import {
 } from '../../../../config/gestaoAjudaCusto';
 import {
   listarLancamentos, listarAjustes, ajustarValor, criarAvulso, validarEEncaminhar, decidirExcecao, listarConcessoes,
-  excluirLancamento,
+  excluirLancamento, buscarColaboradores, buscarGestores, superiorDe,
 } from '../../lib/dados';
 import { useAjudaCusto } from '../components/contexto';
 import {
@@ -251,7 +251,7 @@ export default function Conferencia() {
         <DialogoExcluir item={dialogo.item} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
       )}
       {dialogo?.tipo === 'avulso' && (
-        <DialogoAvulso mes={mes} lista={lista} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
+        <DialogoAvulso mes={mes} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
       )}
     </div>
   );
@@ -319,6 +319,7 @@ function GrupoGestor({
                   <th className="pj-direita">Alimentação</th>
                   <th className="pj-direita">Mobilidade</th>
                   <th className="pj-direita">Moradia</th>
+                  <th className="pj-direita" title="Compl. salário / Adicional de 25%">Compl. salário / Adic. 25%</th>
                   <th className="pj-direita">Valor</th>
                   <th>Situação</th>
                   <th className="pj-direita">Ações</th>
@@ -343,7 +344,7 @@ function LinhaLancamento({ l, aberta, onAjustar, onHistorico, onExcecao, onExclu
   const alterado = Number(l.valor) !== Number(l.valor_original);
   const excecaoPendente = l.fora_prazo && l.excecao_status === 'pendente' && l.status !== 'cancelado';
   // 1ª competência com valor proporcional não tem a quebra por item.
-  const semQuebra = l.alimentacao == null && l.mobilidade == null && l.moradia == null;
+  const semQuebra = l.alimentacao == null && l.mobilidade == null && l.moradia == null && l.complemento == null;
 
   return (
     <tr className={l.status === 'divergencia' ? 'pj-linha-divergente' : ''}>
@@ -358,12 +359,13 @@ function LinhaLancamento({ l, aberta, onAjustar, onHistorico, onExcecao, onExclu
       <td>{l.empresa ? rotuloEmpresa(l.empresa) : <span className="ac-tag ac-tag--erro">Sem coligada</span>}</td>
       <td>{l.obra || '—'}</td>
       {semQuebra ? (
-        <td colSpan={3} className="pj-direita ac-mini">{l.tipo === 'regular' ? 'Valor proporcional (1ª competência)' : 'Lançamento avulso'}</td>
+        <td colSpan={4} className="pj-direita ac-mini">{l.tipo === 'regular' ? 'Valor proporcional (1ª competência)' : 'Lançamento avulso'}</td>
       ) : (
         <>
           <td className="ac-num">{formatarMoeda(l.alimentacao)}</td>
           <td className="ac-num">{formatarMoeda(l.mobilidade)}</td>
           <td className="ac-num">{formatarMoeda(l.moradia)}</td>
+          <td className="ac-num">{formatarMoeda(l.complemento)}</td>
         </>
       )}
       <td className="ac-num">
@@ -660,10 +662,75 @@ function DialogoExcluir({ item, onFechar, onFeito }) {
   );
 }
 
-function DialogoAvulso({ mes, lista, onFechar, onFeito }) {
+
+const ROTULO_PERFIL = { admin: 'Admin', gestor: 'Gestor', coordenador: 'Coordenador', usuario: 'Colaborador' };
+
+/** Busca de pessoa no cadastro do portal (a partir de 2 letras). Escolhida, mostra o nome e "Trocar". */
+function BuscaPessoa({ buscar, valor, onEscolher, placeholder, desabilitado }) {
+  const [termo, setTermo] = useState('');
+  const [res, setRes] = useState({ termo: '', lista: [], erro: '' });
+
+  useEffect(() => {
+    const t = termo.trim();
+    if (t.length < 2) return undefined;
+    let vivo = true;
+    const timer = setTimeout(() => {
+      buscar(t).then(
+        (l) => { if (vivo) setRes({ termo: t, lista: l, erro: '' }); },
+        (e) => { if (vivo) setRes({ termo: t, lista: [], erro: e.message }); },
+      );
+    }, 250);
+    return () => { vivo = false; clearTimeout(timer); };
+  }, [termo, buscar]);
+
+  if (valor) {
+    return (
+      <div className="ac-pessoa-escolhida">
+        <span>
+          <b>{valor.nome}</b>
+          {(valor.perfil || valor.email) && (
+            <span className="pj-sub"> {[ROTULO_PERFIL[valor.perfil], valor.email].filter(Boolean).join(' · ')}</span>
+          )}
+        </span>
+        <button type="button" className="btn btn-sm btn-ghost" disabled={desabilitado}
+          onClick={() => { setTermo(''); onEscolher(null); }}>Trocar</button>
+      </div>
+    );
+  }
+
+  const t = termo.trim();
+  const pronto = t.length >= 2 && res.termo === t;
+  return (
+    <div className="ac-pessoa-busca">
+      <input className="form-input" value={termo} onChange={(e) => setTermo(e.target.value)}
+        placeholder={placeholder} disabled={desabilitado} />
+      {pronto && res.erro && <div className="ac-mini">{res.erro}</div>}
+      {pronto && !res.erro && res.lista.length === 0 && <div className="ac-mini">Ninguém encontrado no portal.</div>}
+      {pronto && res.lista.length > 0 && (
+        <ul className="ac-pessoa-sugestoes">
+          {res.lista.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => onEscolher(p)}>
+                <b>{p.nome}</b>
+                <span className="pj-sub"> {[ROTULO_PERFIL[p.perfil], p.email].filter(Boolean).join(' · ')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function DialogoAvulso({ mes, onFechar, onFeito }) {
   const { ocupado, erro, enviar } = useEnvio(onFeito);
-  const [ativas, setAtivas] = useState({ carregando: true, lista: [], erro: '' });
+  const [concessoes, setConcessoes] = useState({ carregando: true, lista: [], erro: '' });
+  const [pessoa, setPessoa] = useState(null);
+  const [superior, setSuperior] = useState(null);
   const [concessaoId, setConcessaoId] = useState('');
+  const [gestor, setGestor] = useState(null);
+  const [empresa, setEmpresa] = useState('');
+  const [obra, setObra] = useState('');
   const [tipo, setTipo] = useState('complementar');
   const [valorTxt, setValorTxt] = useState('');
   const [justificativa, setJustificativa] = useState('');
@@ -672,25 +739,51 @@ function DialogoAvulso({ mes, lista, onFechar, onFeito }) {
   useEffect(() => {
     let vivo = true;
     listarConcessoes().then(
-      (l) => { if (vivo) setAtivas({ carregando: false, lista: l.filter((c) => c.status === 'ativa'), erro: '' }); },
-      (e) => { if (vivo) setAtivas({ carregando: false, lista: [], erro: e.message }); },
+      (l) => { if (vivo) setConcessoes({ carregando: false, lista: l, erro: '' }); },
+      (e) => { if (vivo) setConcessoes({ carregando: false, lista: [], erro: e.message }); },
     );
     return () => { vivo = false; };
   }, []);
 
-  // Concessões do mês (mesmo encerradas: ajuste de item já em lote) + as ativas.
-  const opcoes = useMemo(() => {
-    const mapa = new Map();
-    lista.forEach((l) => {
-      if (l.concessao_id && !mapa.has(l.concessao_id)) {
-        mapa.set(l.concessao_id, { id: l.concessao_id, nome: l.colaborador_nome, req: numReq(l), obra: l.obra });
-      }
-    });
-    ativas.lista.forEach((c) => {
-      if (!mapa.has(c.id)) mapa.set(c.id, { id: c.id, nome: c.colaborador_nome, req: c.numero_requisicao, obra: c.obra });
-    });
-    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  }, [lista, ativas.lista]);
+  // Concessões da pessoa (menos as canceladas), ativas primeiro.
+  const daPessoa = useMemo(() => (pessoa
+    ? concessoes.lista
+      .filter((c) => c.colaborador_id === pessoa.id && c.status !== 'cancelada')
+      .sort((a, b) => (a.status === 'ativa' ? 0 : 1) - (b.status === 'ativa' ? 0 : 1))
+    : []), [pessoa, concessoes.lista]);
+
+  // Padrões: os da concessão; sem concessão, o superior do cadastro.
+  function aplicarPadroes(conc, sup) {
+    if (conc) {
+      setGestor(conc.gestor_id ? { id: conc.gestor_id, nome: conc.gestor_nome } : null);
+      setEmpresa(conc.empresa || '');
+      setObra(conc.obra || '');
+    } else {
+      setGestor(sup && ['gestor', 'coordenador', 'admin'].includes(sup.perfil) ? sup : null);
+      setEmpresa('');
+      setObra('');
+    }
+  }
+
+  async function escolherPessoa(p) {
+    setPessoa(p);
+    setSuperior(null);
+    setConcessaoId('');
+    aplicarPadroes(null, null);
+    if (!p) return;
+    const conc = concessoes.lista
+      .filter((c) => c.colaborador_id === p.id && c.status !== 'cancelada')
+      .sort((a, b) => (a.status === 'ativa' ? 0 : 1) - (b.status === 'ativa' ? 0 : 1))[0];
+    let sup = null;
+    try { sup = await superiorDe(p.id); } catch { /* sem superior: o DP escolhe o gestor */ }
+    setSuperior(sup);
+    if (conc) { setConcessaoId(conc.id); aplicarPadroes(conc, sup); } else aplicarPadroes(null, sup);
+  }
+
+  function escolherConcessao(id) {
+    setConcessaoId(id);
+    aplicarPadroes(daPessoa.find((c) => c.id === id) || null, superior);
+  }
 
   const valor = lerMoeda(valorTxt);
   let erroValor = '';
@@ -702,9 +795,11 @@ function DialogoAvulso({ mes, lista, onFechar, onFeito }) {
 
   const salvar = () => {
     setTentou(true);
-    if (!concessaoId || erroValor || erroJust) return;
-    enviar(() => criarAvulso({ mes, concessaoId, tipo, valor, justificativa: justificativa.trim() }),
-      `Lançamento ${tipo === 'ajuste' ? 'de ajuste' : 'complementar'} criado. Ele entra na conferência do DP.`);
+    if (!pessoa || !gestor || !empresa || erroValor || erroJust) return;
+    enviar(() => criarAvulso({
+      mes, colaboradorId: pessoa.id, concessaoId, gestorId: gestor.id, empresa, obra: obra.trim(),
+      tipo, valor, justificativa: justificativa.trim(),
+    }), `Lançamento ${tipo === 'ajuste' ? 'de ajuste' : 'complementar'} criado. Ele entra na conferência do DP.`);
   };
 
   return (
@@ -718,18 +813,42 @@ function DialogoAvulso({ mes, lista, onFechar, onFeito }) {
         </>
       )}>
       <p>Um valor pontual, só nesta competência. Ele passa pela conferência do DP e pela aprovação do gestor como os demais.</p>
-      {ativas.erro && <Aviso tipo="alerta">Não foi possível carregar todas as concessões ativas: {ativas.erro}</Aviso>}
-      <Campo rotulo="Beneficiário (concessão)" obrigatorio erro={tentou && !concessaoId ? 'Escolha a concessão.' : ''} largura="largo">
-        <select className="form-select" value={concessaoId} onChange={(e) => setConcessaoId(e.target.value)}>
-          <option value="">{ativas.carregando ? 'Carregando concessões…' : 'Escolha…'}</option>
-          {opcoes.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.nome}{o.req ? ` · requisição nº ${o.req}` : ''}{o.obra ? ` · ${o.obra}` : ''}
-            </option>
-          ))}
-        </select>
+      {concessoes.erro && <Aviso tipo="alerta">Não foi possível carregar as concessões: {concessoes.erro}</Aviso>}
+      <Campo rotulo="Beneficiário" obrigatorio largura="largo" erro={tentou && !pessoa ? 'Escolha o beneficiário.' : ''}
+        dica={pessoa ? '' : 'Qualquer pessoa com cadastro no portal, com ou sem concessão.'}>
+        <BuscaPessoa buscar={buscarColaboradores} valor={pessoa} onEscolher={escolherPessoa} desabilitado={ocupado}
+          placeholder="Digite o nome ou e-mail" />
+      </Campo>
+      {pessoa && (
+        <Campo rotulo="Concessão (opcional)" largura="largo"
+          dica={daPessoa.length ? 'Escolher uma preenche gestor, coligada e obra.' : 'Esta pessoa não tem concessão: o lançamento fica sem requisição.'}>
+          <select className="form-select" value={concessaoId} onChange={(e) => escolherConcessao(e.target.value)}
+            disabled={!daPessoa.length}>
+            <option value="">{concessoes.carregando ? 'Carregando…' : 'Sem concessão'}</option>
+            {daPessoa.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.numero_requisicao ? `Requisição nº ${c.numero_requisicao}` : 'Sem requisição'}
+                {c.obra ? ` · ${c.obra}` : ''}{c.status !== 'ativa' ? ` · ${c.status}` : ''}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      )}
+      <Campo rotulo="Gestor que aprova" obrigatorio largura="largo" erro={tentou && !gestor ? 'Escolha o gestor.' : ''}
+        dica={gestor ? '' : 'Gestores, coordenadores e admins com cadastro no portal.'}>
+        <BuscaPessoa buscar={buscarGestores} valor={gestor} onEscolher={setGestor} desabilitado={ocupado}
+          placeholder="Digite o nome ou e-mail do gestor" />
       </Campo>
       <div className="pj-form-grid">
+        <Campo rotulo="Coligada" obrigatorio erro={tentou && !empresa ? 'Escolha a coligada.' : ''}>
+          <select className="form-select" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
+            <option value="">Escolha…</option>
+            {EMPRESAS.map((e) => <option key={e.valor} value={e.valor}>{e.rotulo}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Obra">
+          <input className="form-input" value={obra} onChange={(e) => setObra(e.target.value)} />
+        </Campo>
         <Campo rotulo="Tipo" obrigatorio dica={dicaTipo}>
           <select className="form-select" value={tipo} onChange={(e) => setTipo(e.target.value)}>
             {TIPOS_AVULSO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}

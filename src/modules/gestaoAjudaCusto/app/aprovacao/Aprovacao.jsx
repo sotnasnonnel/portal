@@ -12,10 +12,10 @@ import {
 import TableScroll from '../../../../components/UI/TableScroll';
 import './aprovacao.css';
 
-// Composição do valor (alimentação, mobilidade, moradia), quando informada.
+// Composição do valor (alimentação, mobilidade, moradia, complemento), quando informada.
 function Quebra({ l }) {
   const partes = [
-    ['Alimentação', l.alimentacao], ['Mobilidade', l.mobilidade], ['Moradia', l.moradia],
+    ['Alimentação', l.alimentacao], ['Mobilidade', l.mobilidade], ['Moradia', l.moradia], ['Compl. salário / Adic. 25%', l.complemento],
   ].filter(([, v]) => Number(v) > 0);
   if (!partes.length) return null;
   return <div className="acap-quebra">{partes.map(([r, v]) => `${r} ${formatarMoeda(v)}`).join(' · ')}</div>;

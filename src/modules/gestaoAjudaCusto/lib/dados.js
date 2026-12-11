@@ -62,7 +62,7 @@ export const fecharCompetencia = (mes, fechar, motivo = null) =>
 // Colunas que o gestor também pode ler. CPF, código RM e centro de custo só o
 // DP lê, pela RPC ac_concessoes_cadastro (supabase_migration_ajuda_custo_seguranca.sql).
 const COLS_CONCESSAO = 'id, solicitacao_id, numero_requisicao, colaborador_id, gestor_id, empresa, obra, '
-  + 'data_inicio, data_final, alimentacao, mobilidade, moradia, valor_mensal, valor_primeira, status, '
+  + 'data_inicio, data_final, alimentacao, mobilidade, moradia, complemento, valor_mensal, valor_primeira, status, '
   + 'substituida_por, motivo_status, aprovada_em, criado_em, atualizado_em, origem';
 
 /** Concessões com o cadastro de pagamento (só DP). */
@@ -85,6 +85,10 @@ export const atualizarConcessao = ({ id, empresa, obra, cpf, codigoRm, centroCus
     p_id: id, p_empresa: empresa || '', p_obra: obra || '', p_cpf: cpf || '',
     p_codigo_rm: codigoRm || '', p_centro_custo: centroCusto || '',
   }, 'Falha ao salvar a concessão.');
+
+/** Compl. salário / Adicional de 25% da concessão. Devolve quantos lançamentos com o DP foram corrigidos. */
+export const definirComplemento = (id, valor) =>
+  rpc('ac_definir_complemento', { p_id: id, p_valor: valor }, 'Falha ao salvar o complemento.');
 
 export const cancelarConcessao = (id, motivo) =>
   rpc('ac_cancelar_concessao', { p_id: id, p_motivo: motivo }, 'Falha ao cancelar a concessão.');
@@ -129,10 +133,20 @@ export const ajustarValor = ({ id, valor, justificativa, documento }) =>
     p_lanc: id, p_valor: valor, p_justificativa: justificativa, p_documento: documento || null,
   }, 'Falha ao ajustar o valor.');
 
-export const criarAvulso = ({ mes, concessaoId, tipo, valor, justificativa }) =>
-  rpc('ac_criar_avulso', {
-    p_mes: mes, p_concessao: concessaoId, p_tipo: tipo, p_valor: valor, p_justificativa: justificativa,
+/** Avulso para qualquer pessoa do portal; a concessão é opcional. */
+export const criarAvulso = ({ mes, colaboradorId, concessaoId, gestorId, empresa, obra, tipo, valor, justificativa }) =>
+  rpc('ac_criar_avulso_pessoa', {
+    p_mes: mes, p_colab: colaboradorId, p_concessao: concessaoId || null, p_gestor: gestorId,
+    p_empresa: empresa, p_obra: obra || null, p_tipo: tipo, p_valor: valor, p_justificativa: justificativa,
   }, 'Falha ao criar o lançamento.');
+
+/** Gestores do portal (perfil gestor, coordenador ou admin) que podem aprovar. */
+export const buscarGestores = (termo) =>
+  rpc('ac_buscar_gestores', { p_termo: termo }, 'Falha na busca.').then((d) => d || []);
+
+/** Superior do cadastro da pessoa (ou null). */
+export const superiorDe = (colaboradorId) =>
+  rpc('ac_superior_de', { p_colab: colaboradorId }, 'Falha ao carregar o superior.').then((d) => d?.[0] || null);
 
 export const excluirLancamento = (id, motivo) =>
   rpc('ac_excluir_lancamento', { p_lanc: id, p_motivo: motivo }, 'Falha ao excluir o lançamento.');

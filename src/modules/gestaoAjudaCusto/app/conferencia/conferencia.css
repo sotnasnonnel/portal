@@ -55,3 +55,21 @@
 
 .ac-escolha { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .ac-escolha label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); cursor: pointer; }
+
+/* Busca de pessoa do portal (lançamento avulso). */
+.ac-pessoa-busca { display: flex; flex-direction: column; gap: 6px; }
+.ac-pessoa-sugestoes {
+  list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto;
+  border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius);
+}
+.ac-pessoa-sugestoes li + li { border-top: 1px solid var(--color-border-light); }
+.ac-pessoa-sugestoes button {
+  width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  padding: 8px 12px; font-size: var(--font-size-sm); color: inherit;
+}
+.ac-pessoa-sugestoes button:hover, .ac-pessoa-sugestoes button:focus-visible { background: var(--color-bg); }
+.ac-pessoa-escolhida {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border: 1px solid var(--color-border-light); border-radius: var(--ctl-radius);
+  font-size: var(--font-size-sm);
+}
