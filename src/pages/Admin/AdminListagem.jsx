@@ -23,6 +23,14 @@ const initialEditForm = {
   salario: '',
   dataNascimento: '',
   ultimoAumento: '',
+  cpf: '',
+};
+
+const soDigitos = (v) => String(v ?? '').replace(/\D/g, '');
+/** 12345678901 -> 123.456.789-01 (o que não tem 11 dígitos volta como veio). */
+const formatarCpf = (v) => {
+  const d = soDigitos(v);
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : (v || '');
 };
 
 // Conta técnica do portal (autora de registros automáticos), não é pessoa.
@@ -44,6 +52,8 @@ export default function AdminListagem() {
   const [editForm, setEditForm] = useState(initialEditForm);
   const [confirmandoDesativacao, setConfirmandoDesativacao] = useState(initialConfirmacao);
   const [ausenciasColab, setAusenciasColab] = useState(null);
+  // CPF fica fora de colaboradores (tabela lida por todos): vem da RPC, só para o DP.
+  const [cpfs, setCpfs] = useState(() => new Map());
 
   useEffect(() => {
     const carregarColaboradores = async () => {
@@ -65,6 +75,9 @@ export default function AdminListagem() {
     };
 
     carregarColaboradores();
+    supabase.rpc('cpfs_colaboradores').then(({ data, error }) => {
+      if (!error) setCpfs(new Map((data || []).map((x) => [x.colaborador_id, x.cpf])));
+    });
   }, []);
 
   const colaboradoresPorId = colaboradoresData.reduce((acc, colaborador) => {
@@ -86,6 +99,7 @@ export default function AdminListagem() {
       dataAdmissaoFormatada: u.data_admissao || u.dataAdmissao,
       dataNascimento: u.data_nascimento || '',
       ultimoAumento: u.ultimo_aumento || '',
+      cpf: cpfs.get(u.id) || '',
       superiorNome: superior?.nome || '',
       superiorLabel: superior?.nome || (u.perfil === 'gestor' ? 'É o superior' : 'Sem superior'),
     };
@@ -97,7 +111,8 @@ export default function AdminListagem() {
     const termo = busca.toLowerCase();
     const matchBusca =
       (u.nome || '').toLowerCase().includes(termo) ||
-      (u.email || '').toLowerCase().includes(termo);
+      (u.email || '').toLowerCase().includes(termo) ||
+      (soDigitos(termo).length >= 3 && u.cpf.includes(soDigitos(termo)));
     const matchFiltro =
       filtro === 'todos' ||
       (filtro === 'ativo' && u.ativo) ||
@@ -134,6 +149,7 @@ export default function AdminListagem() {
       salario: colaborador.salario ?? '',
       dataNascimento: colaborador.data_nascimento || '',
       ultimoAumento: colaborador.ultimo_aumento || '',
+      cpf: formatarCpf(cpfs.get(colaborador.id)),
     });
     setEditando(true);
   };
@@ -153,6 +169,11 @@ export default function AdminListagem() {
 
     const nome = editForm.nome.trim();
     const email = editForm.email.trim();
+    const cpfNovo = soDigitos(editForm.cpf);
+    if (cpfNovo && cpfNovo.length !== 11) {
+      alert('O CPF tem 11 dígitos.');
+      return;
+    }
 
     setSavingEdit(true);
 
@@ -191,6 +212,19 @@ export default function AdminListagem() {
         .single();
 
       if (error) throw error;
+
+      if (cpfNovo !== (cpfs.get(editForm.id) || '')) {
+        const { error: erroCpf } = await supabase.rpc('definir_cpf_colaborador', { p_colab: editForm.id, p_cpf: cpfNovo });
+        if (erroCpf) {
+          alert(`Os dados foram salvos, mas o CPF não: ${erroCpf.message}`);
+        } else {
+          setCpfs((prev) => {
+            const n = new Map(prev);
+            if (cpfNovo) n.set(editForm.id, cpfNovo); else n.delete(editForm.id);
+            return n;
+          });
+        }
+      }
 
       setColaboradoresData((prev) =>
         prev.map((item) => (item.id === editForm.id ? { ...item, ...data } : item))
@@ -255,6 +289,7 @@ export default function AdminListagem() {
     const dataToExport = filtrados.map(u => ({
       'Nome': u.nome,
       'E-mail': u.email,
+      'CPF': formatarCpf(u.cpf) || '—',
       'Perfil': u.perfilLabel,
       'Formato': u.formato || '—',
       'Superior': u.superiorLabel,
@@ -368,6 +403,7 @@ export default function AdminListagem() {
               <tr>
                 <th>Nome</th>
                 <th>E-mail</th>
+                <th>CPF</th>
                 <th>Perfil</th>
                 <th>Formato</th>
                 <th>Superior</th>
@@ -389,6 +425,7 @@ export default function AdminListagem() {
                 >
                   <td className="admin-colaborador-nome" title={u.nome}>{u.nome}</td>
                   <td className="admin-colaborador-email" title={u.email}>{u.email}</td>
+                  <td className="admin-colaborador-cpf">{u.cpf ? formatarCpf(u.cpf) : '—'}</td>
                   <td>
                     <span className={`badge ${u.perfil === 'gestor' ? 'aprovada' : 'pendente'}`}>
                       {u.perfilLabel}
@@ -583,6 +620,20 @@ export default function AdminListagem() {
                       onChange={handleEditChange}
                       step="0.01"
                       min="0"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">CPF</label>
+                    <input
+                      className="form-input"
+                      type="text"
+                      inputMode="numeric"
+                      name="cpf"
+                      value={editForm.cpf}
+                      onChange={handleEditChange}
+                      placeholder="000.000.000-00"
+                      maxLength={14}
                     />
                   </div>
 

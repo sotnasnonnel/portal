@@ -25,6 +25,12 @@
   text-overflow: ellipsis;
 }
 
+.admin-colaborador-cpf {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .admin-edit-modal {
   max-width: 900px;
 }
