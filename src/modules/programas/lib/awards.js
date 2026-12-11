@@ -256,6 +256,11 @@ export async function buscarResultado() {
   return (await chamar('awards_resultado')) || [];
 }
 
+/** Quem votou em quem (eleitor, categoria, posição, projeto). Só o super admin. */
+export async function buscarVotosNominais() {
+  return (await chamar('awards_votos_nominais')) || [];
+}
+
 /** O pódio por categoria: { operacao: [id1, id2, id3], backoffice: [...] }. */
 export async function listarPodio() {
   const { data, error } = await supabase

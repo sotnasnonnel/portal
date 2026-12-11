@@ -45,7 +45,7 @@ export const ADM_EM_BREVE = false;
 export const ADM_LIBERADOS = [
   'marcus.guimaraes@phdengenharia.eng.br',
   'andre.guimaraes@phdengenharia.eng.br',
-  'jarbas.junior@phdengenharia.eng.br',
+  'leandro.ferreira@phdengenharia.eng.br',
   'lennon.santos@phdengenharia.eng.br',
 ];
 
@@ -54,7 +54,7 @@ export const ADM_LIBERADOS = [
  *
  * Mais restrito que "time do Adm": assumir é pegar para si, e qualquer
  * atendente pode; trocar o responsável é mexer na fila alheia, e é decisão de
- * coordenação. Nenhum papel separa esse grupo — Jarbas é admin e Daniela é
+ * coordenação. Nenhum papel separa esse grupo — Leandro é admin e Daniela é
  * atendente —, então é capacidade própria: colaboradores.administrativo_reatribui.
  *
  * O banco é quem manda: um gatilho em chamados_adm barra a troca de

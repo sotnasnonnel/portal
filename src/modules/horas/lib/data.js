@@ -224,16 +224,34 @@ export async function definirAcessoEmMassa({ projetoId, pessoas, permitido, defi
 //   admin/super            -> tudo (a RLS libera).
 // Só o 'usuario' precisa do filtro explícito por colaborador; para a gestão
 // deixamos a RLS devolver a subárvore. Filtro por intervalo limita o payload.
+// Paginado: o Supabase devolve no máximo 1000 linhas por consulta, e a equipe
+// inteira passa disso em um mês (o dashboard chegou a mostrar "1000" cravado).
+// A consulta é montada de novo a cada página porque .range() acumula no mesmo
+// objeto; o id desempata o `inicio` para nenhuma linha pular entre páginas.
+const PAGINA_APONT = 1000;
+
 export async function fetchApontamentos({ role, colaboradorId, sinceTs, ateTs } = {}) {
-  let q = supabase.from('horas_apontamentos').select('*').order('inicio', { ascending: false });
-  if (role !== 'coordenador' && role !== 'gestor') {
-    q = q.eq('colaborador_id', colaboradorId ?? '00000000-0000-0000-0000-000000000000');
+  const montar = () => {
+    let q = supabase
+      .from('horas_apontamentos')
+      .select('*')
+      .order('inicio', { ascending: false })
+      .order('id', { ascending: true });
+    if (role !== 'coordenador' && role !== 'gestor') {
+      q = q.eq('colaborador_id', colaboradorId ?? '00000000-0000-0000-0000-000000000000');
+    }
+    if (sinceTs != null) q = q.gte('inicio', new Date(sinceTs).toISOString());
+    if (ateTs != null) q = q.lt('inicio', new Date(ateTs).toISOString()); // ateTs = início do dia seguinte
+    return q;
+  };
+  const todos = [];
+  for (let de = 0; ; de += PAGINA_APONT) {
+    const { data, error } = await montar().range(de, de + PAGINA_APONT - 1);
+    if (error) throw error;
+    todos.push(...(data || []));
+    if (!data || data.length < PAGINA_APONT) break;
   }
-  if (sinceTs != null) q = q.gte('inicio', new Date(sinceTs).toISOString());
-  if (ateTs != null) q = q.lt('inicio', new Date(ateTs).toISOString()); // ateTs = início do dia seguinte
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data || []).map(normalizeApont);
+  return todos.map(normalizeApont);
 }
 
 // duracao_ms NÃO é enviada: o banco calcula (coluna gerada de fim - inicio).

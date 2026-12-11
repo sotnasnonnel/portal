@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MountainSnow, MessageCircleHeart } from 'lucide-react';
+import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MountainSnow, MessageCircleHeart, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
 import { NATAL } from '../../config/natalImagens';
@@ -313,6 +313,14 @@ export default function Home() {
       tone: 'terracotta',
       title: 'Soluções Integradas',
       desc: 'Acesso rápido às ferramentas usadas na empresa',
+    },
+    {
+      // Sempre o último card: os guias do DP para consulta (config/duvidas.js).
+      to: '/duvidas',
+      icon: HelpCircle,
+      tone: 'blue',
+      title: 'Dúvidas',
+      desc: 'Benefícios, rotina de DP e Ajuda de Custo',
     },
   ].filter(Boolean);
   // Os travados saem da grade: ocupavam o lugar de um módulo que funciona e

@@ -10,6 +10,11 @@
 --     (trocar o vídeo continua por awards_trocar_video).
 -- Qualquer mudança de fase desliga a chave.
 --
+-- Segurança: como o projeto novo fica público na hora, o cadastro e a edição
+-- exigem que vídeo e apresentação estejam na pasta de quem cadastra, e
+-- awards_arquivo_publico() só libera arquivo da pasta do autor do projeto.
+-- Sem isso, apontar o "path" para o arquivo de outra pessoa o tornaria público.
+--
 -- PRÉ-REQUISITO: supabase_migration_programas_awards_cerimonia.sql e
 -- supabase_migration_programas_awards_video.sql (versão viva de awards_mudar_fase).
 -- Pode ir antes do front: com a chave desligada nada muda. Idempotente.
@@ -32,6 +37,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
       or coalesce(app_private.awards_cadastro_na_votacao(), false)
 $$;
 
+-- Vídeo e apresentação precisam estar na pasta do autor (1ª pasta do path = id dele).
+create or replace function app_private.awards_arquivos_do_autor(p_video jsonb, p_apresentacao jsonb, p_autor uuid)
+returns boolean language sql immutable set search_path = '' as $$
+  select split_part(coalesce(p_video ->> 'path', ''), '/', 1) = p_autor::text
+     and (p_apresentacao is null or jsonb_typeof(p_apresentacao) = 'null'
+          or split_part(coalesce(p_apresentacao ->> 'path', ''), '/', 1) = p_autor::text)
+$$;
+
 drop policy if exists programas_awards_insert on public.programas_awards_projetos;
 create policy programas_awards_insert on public.programas_awards_projetos
   for insert to authenticated
@@ -41,7 +54,37 @@ create policy programas_awards_insert on public.programas_awards_projetos
     and (app_private.awards_fase() = 'validacao'
          or coalesce(app_private.awards_cadastro_na_votacao(), false))
     and video is not null
+    and app_private.awards_arquivos_do_autor(video, apresentacao, autor_id)
   );
+
+drop policy if exists programas_awards_update on public.programas_awards_projetos;
+create policy programas_awards_update on public.programas_awards_projetos
+  for update to authenticated
+  using (
+    autor_id = app_private.my_colaborador_id()
+    and app_private.awards_pode_inscrever()
+    and app_private.awards_fase() = 'validacao'
+  )
+  with check (
+    autor_id = app_private.my_colaborador_id()
+    and app_private.awards_pode_inscrever()
+    and app_private.awards_fase() = 'validacao'
+    and video is not null
+    and app_private.awards_arquivos_do_autor(video, apresentacao, autor_id)
+  );
+
+-- Só arquivo da pasta do autor do projeto vira público.
+create or replace function app_private.awards_arquivo_publico(p_path text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select app_private.awards_fase() <> 'validacao'
+     and exists (
+       select 1
+       from public.programas_awards_projetos p
+       join public.programas_awards_finalistas f on f.projeto_id = p.id
+       where (p.apresentacao ->> 'path' = p_path or p.video ->> 'path' = p_path)
+         and split_part(p_path, '/', 1) = p.autor_id::text
+     )
+$$;
 
 -- Projeto cadastrado com a votação aberta entra direto nela.
 create or replace function app_private.awards_projeto_na_votacao()

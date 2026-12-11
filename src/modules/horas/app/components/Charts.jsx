@@ -166,6 +166,46 @@ export function BrandLineChart({ data, onSelect }) {
   );
 }
 
+// Ranking de projetos: substituiu a rosca no "Horas por projeto". Com dezenas
+// de projetos a rosca virava fatias finas de cores repetidas e uma legenda sem
+// número — não dava para saber quanto era cada um. Aqui cada projeto é uma
+// linha, do maior para o menor (agruparHoras já ordena), com o nome inteiro,
+// a barra proporcional ao maior, as horas e o % do total. Clicar abre os
+// apontamentos, como nos outros gráficos.
+export function RankingHoras({ data, onSelect }) {
+  if (semDados(data)) return <Empty />;
+  const total = data.reduce((s, d) => s + (d.ms || 0), 0);
+  const maior = data[0]?.ms || 1;
+  const pct = (ms) => (total ? (ms / total) * 100 : 0);
+  return (
+    <div className="horas-ranking">
+      <p className="horas-ranking-resumo">
+        {data.length} {data.length === 1 ? 'projeto' : 'projetos'} · {fmtHoras(total)} no total
+      </p>
+      <ol className="horas-ranking-lista">
+        {data.map((d, i) => (
+          <li key={d.name}>
+            <button type="button" onClick={() => onSelect?.(d.name)} title={d.name}>
+              <span className="horas-ranking-pos">{i + 1}</span>
+              <span className="horas-ranking-corpo">
+                <span className="horas-ranking-topo">
+                  <span className="horas-ranking-nome">{d.name}</span>
+                  <span className="horas-ranking-valor">
+                    <b>{fmtHoras(d.ms)}</b> {pct(d.ms).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+                  </span>
+                </span>
+                <span className="horas-ranking-trilho" aria-hidden="true">
+                  <span style={{ width: `${Math.max((d.ms / maior) * 100, 1)}%` }} />
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 // Legenda própria da rosca. A padrão do Recharts cresce com o número de itens
 // e, no Dashboard da Equipe (dezenas de projetos, nomes longos), passava da
 // altura e da largura do quadro. Aqui ela tem teto, rola por dentro e corta o

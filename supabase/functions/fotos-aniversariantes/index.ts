@@ -86,11 +86,13 @@ async function tokenDeApp(): Promise<string | null> {
   }
 }
 
-// 96x96 é o tamanho que as bolinhas usam; se não houver essa versão, a original.
-// Volta data URL (a imagem inteira, ~4 KB) porque não há link público.
-async function fotoDoGraph(token: string, email: string): Promise<string | null> {
+// 96x96 é o tamanho que as bolinhas usam; a fantasia de Natal pede 432x432,
+// porque o rosto vai para um buraco bem maior e leva zoom (com 96 px borrava).
+// Se não houver essa versão, a original. Volta data URL (a imagem inteira,
+// ~4 KB na de 96 e ~40 KB na de 432) porque não há link público.
+async function fotoDoGraph(token: string, email: string, tamanho = 96): Promise<string | null> {
   const enderecos = [
-    `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(email)}/photos/96x96/$value`,
+    `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(email)}/photos/${tamanho}x${tamanho}/$value`,
     `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(email)}/photo/$value`,
   ];
   for (const url of enderecos) {
@@ -207,7 +209,7 @@ Deno.serve(async (req) => {
         await Promise.all(faltando.map(async (id) => {
           const email = emailDe.get(id);
           if (!email) return;
-          const url = await fotoDoGraph(token, email);
+          const url = await fotoDoGraph(token, email, fantasias ? 432 : 96);
           if (url) fotos[id] = url;
         }));
       }

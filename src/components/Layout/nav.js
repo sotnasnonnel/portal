@@ -5,6 +5,7 @@ import {
   CalendarPlus, UserSearch, HandCoins, FolderOutput, Mail, BadgeCheck, CalendarCheck,
 } from 'lucide-react';
 import { isHorasExtrasDp } from '../../config/horasExtras';
+import { HORAS_EXTRAS_VISIVEL } from '../../config/horas';
 import { podeAcessarFechamentoPj, ROTA_FECHAMENTO_PJ } from '../../config/fechamentoPj';
 import { ehDpAjudaCusto, podeAcessarGestaoAjudaCusto, ROTA_GESTAO_AJUDA_CUSTO } from '../../config/gestaoAjudaCusto';
 import { isAusenciaRh, veAprovacoes, veAusenciaTodos } from '../../config/ausenciaProgramada';
@@ -26,7 +27,8 @@ import { podeAjustarValores } from '../../config/valores';
 // Horas Extras: só o TRATAMENTO do DP mora aqui. Pedir, acompanhar e aprovar
 // ficam na Gestão de Horas. Não entra por perfil porque quem enxerga é quem
 // passa em isHorasExtrasDp — inclusive um gestor com rh_dp, que continua
-// com o perfil 'gestor'.
+// com o perfil 'gestor'. Oculta junto com a da Gestão de Horas
+// (HORAS_EXTRAS_VISIVEL); as rotas /admin/horas-extras/* seguem vivas.
 const grupoHorasExtras = {
   group: true,
   key: 'horasExtras',
@@ -350,7 +352,7 @@ export function navSections({ perfil, user, pendencias = 0, requisicoes = 0, are
   // da Home sai de navSections, então some junto.
   if (podeAcessarFolgaCampo(user)) secoes.push(grupoFolgaCampo(user));
   if (veAdicionais(user)) secoes.push(grupoAdicional(user));
-  if (isHorasExtrasDp(user)) secoes.push(grupoHorasExtras);
+  if (HORAS_EXTRAS_VISIVEL && isHorasExtrasDp(user)) secoes.push(grupoHorasExtras);
   if (podeAcessarFechamentoPj(user)) secoes.push(grupoFechamentoPj);
   if (podeAcessarGestaoAjudaCusto(user)) secoes.push(grupoGestaoAjudaCusto(user));
   if (area && secoes.some((s) => s.key === area)) return secoes.filter((s) => s.key === area);

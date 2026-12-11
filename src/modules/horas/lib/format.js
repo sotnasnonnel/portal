@@ -66,6 +66,40 @@ export function periodoPadrao(dias = 30, agora = Date.now()) {
   return { de: toDateInput(agora - (dias - 1) * 86400000), ate: toDateInput(agora) };
 }
 
+// Semanas úteis (segunda a sexta) para o filtro do Dashboard, da atual para
+// trás, cobrindo o ano corrente e o anterior (em janeiro ainda se fecha dezembro).
+// O número é o da semana ISO: a semana pertence ao ano da sua quinta-feira.
+// value = 'yyyy-mm-dd|yyyy-mm-dd' (segunda|sexta), para casar com o {de, ate}.
+export function semanasUteis(agora = Date.now()) {
+  const seg = new Date(startOfWeek(agora));
+  const anoMin = new Date(agora).getFullYear() - 1;
+  const out = [];
+  for (;;) {
+    const s = semanaUtil(seg.getTime());
+    if (s.ano < anoMin) break;
+    out.push(s);
+    seg.setDate(seg.getDate() - 7);
+  }
+  return out;
+}
+
+// A semana útil (mesmo formato de semanasUteis) que contém `ts`. Sábado e
+// domingo caem na semana da segunda anterior.
+export function semanaUtil(ts) {
+  const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const seg = new Date(startOfWeek(ts));
+  const qui = new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + 3);
+  const ano = qui.getFullYear();
+  const sex = new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + 4);
+  const dias = Math.round((qui - new Date(ano, 0, 1)) / 86400000);
+  const num = Math.floor(dias / 7) + 1;
+  return {
+    value: `${toDateInput(seg.getTime())}|${toDateInput(sex.getTime())}`,
+    label: `Semana ${String(num).padStart(2, '0')} · ${fmt(seg)} a ${fmt(sex)}`,
+    ano,
+  };
+}
+
 // Meia-noite LOCAL de 'yyyy-mm-dd'. (new Date('2026-07-09') seria meia-noite UTC,
 // o que no Brasil cortaria o dia às 21h.)
 function meiaNoiteLocal(yyyyMmDd) {

@@ -49,6 +49,8 @@ import { podeAcessarMensagens, ROTA_MENSAGENS } from '../config/mensagens';
 
 const Login = lazyPagina(() => import('../pages/Login/Login'));
 const Privacidade = lazyPagina(() => import('../pages/Privacidade/Privacidade'));
+// Dúvidas: os guias do DP para consulta (config/duvidas.js). Aberta a todo logado.
+const Duvidas = lazyPagina(() => import('../pages/Duvidas/Duvidas'));
 const Home = lazyPagina(() => import('../pages/Home/Home'));
 const PortalAdmin = lazyPagina(() => import('../pages/PortalAdmin/PortalAdmin'));
 const FaleConoscoCaixa = lazyPagina(() => import('../pages/FaleConosco/FaleConoscoCaixa'));
@@ -640,6 +642,8 @@ export default function AppRoutes() {
               e só deixam o autor (ou a moderação) editar e apagar. */}
           <Route path="/avisos" element={<ProtectedRoute><LazyPage><Avisos /></LazyPage></ProtectedRoute>} />
 
+          {/* Dúvidas: guias do DP (PHD Experience e Ajuda de Custo), só leitura. */}
+          <Route path="/duvidas" element={<ProtectedRoute><LazyPage><Duvidas /></LazyPage></ProtectedRoute>} />
           <Route path="/avisos/novo" element={<ProtectedRoute><LazyPage><EditorAviso /></LazyPage></ProtectedRoute>} />
           <Route path="/avisos/:id" element={<ProtectedRoute><LazyPage><AvisoPagina /></LazyPage></ProtectedRoute>} />
           <Route path="/avisos/:id/editar" element={<ProtectedRoute><LazyPage><EditorAviso /></LazyPage></ProtectedRoute>} />

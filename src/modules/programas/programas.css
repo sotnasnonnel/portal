@@ -1120,6 +1120,7 @@ td.pg-aw-placar-pts { display: flex; align-items: center; gap: 10px; }
 td.pg-aw-placar-pts strong { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
 .pg-aw-barra { flex: 1; height: 8px; border-radius: 999px; background: var(--p-gray-100); overflow: hidden; }
 .pg-aw-barra span { display: block; height: 100%; background: var(--p-primary); border-radius: 999px; }
+.pg-aw-quemvotou-tit { margin: 20px 0 8px; font-size: var(--font-size-sm); font-weight: 700; color: var(--p-ink); }
 .pg-aw-podio { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pg-aw-podio li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--p-border); border-radius: 10px; }
 .pg-aw-podio li.is-primeiro { background: var(--p-primary-soft); border-color: var(--p-primary-line); }

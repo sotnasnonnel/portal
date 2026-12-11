@@ -3,11 +3,11 @@ import { FileSpreadsheet, MousePointerClick } from 'lucide-react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { fetchApontamentos, fetchProjetos, fetchColaboradores, fetchGerencias } from '../../lib/data';
 import { agruparHoras, serieDiaria, somaMs } from '../../lib/aggregate';
-import { fmtHoras, startOfDay, startOfWeek, startOfMonth, periodoPadrao, intervaloTs } from '../../lib/format';
+import { fmtHoras, startOfDay, startOfWeek, startOfMonth, periodoPadrao, intervaloTs, semanasUteis, semanaUtil } from '../../lib/format';
 import { escopo, isGestao } from '../../lib/roles';
 import { lookupProjetos, lookupColaboradores, gerentesDoEscopo } from '../../lib/lookups';
 import { labelsUsados, valorDoCampo } from '../../lib/camposEquipe';
-import { BrandBarChart, BrandLineChart, BrandPieChart } from '../components/Charts';
+import { BrandBarChart, BrandLineChart, BrandPieChart, RankingHoras } from '../components/Charts';
 import ApontamentosTable from '../components/ApontamentosTable';
 import Modal from '../components/Modal';
 import Aviso, { Carregando } from '../components/Aviso';
@@ -31,6 +31,7 @@ export default function DashboardPage() {
   const [filtro, setFiltro] = useState({ projeto: '', gerente: '', colab: '' });
   const [quebra, setQuebra] = useState(''); // campo do apontamento escolhido
   const [popup, setPopup] = useState(null);
+  const [escolhaExport, setEscolhaExport] = useState(false);
 
   useEffect(() => {
     let cancel = false;
@@ -60,6 +61,12 @@ export default function DashboardPage() {
       cancel = true;
     };
   }, [role, colaboradorId, gerenciaId, range]);
+
+  // Filtro de semana (segunda a sexta): só preenche De/Até. Quando as datas
+  // mexidas à mão não formam uma semana da lista, o seletor volta a "Período livre".
+  const semanas = useMemo(() => semanasUteis(), []);
+  const anosSemanas = useMemo(() => [...new Set(semanas.map((s) => s.ano))], [semanas]);
+  const semanaAtual = semanas.some((s) => s.value === `${range.de}|${range.ate}`) ? `${range.de}|${range.ate}` : '';
 
   const proj = useMemo(() => lookupProjetos(projetos), [projetos]);
   const colab = useMemo(() => lookupColaboradores(colabs), [colabs]);
@@ -127,14 +134,51 @@ export default function DashboardPage() {
 
   const mostraColaborador = tipo !== 'meu';
 
-  // Exporta o que está na tela: os apontamentos já filtrados (detalhe) e o
-  // resumo de cada gráfico. Import dinâmico do xlsx igual aos outros módulos.
+  // Resumido: uma linha por pessoa × projeto, com a soma dos apontamentos que
+  // estão na tela (mesmos filtros). Na visão "meu" a pessoa é sempre a mesma,
+  // então sobra uma linha por projeto.
+  async function exportarResumoPessoaProjeto() {
+    const { utils, writeFile } = await import('xlsx');
+
+    const grupos = new Map();
+    for (const a of list) {
+      const chave = `${a.colaboradorId}|${a.projetoId ?? ''}`;
+      const g = grupos.get(chave) || { colaboradorId: a.colaboradorId, projetoId: a.projetoId, ms: 0, qtd: 0 };
+      g.ms += a.duracao || 0;
+      g.qtd += 1;
+      grupos.set(chave, g);
+    }
+
+    // Com uma semana escolhida no filtro, a planilha diz qual é.
+    const semanaLabel = semanas.find((s) => s.value === semanaAtual)?.label;
+    const linhas = [...grupos.values()].map((g) => ({
+      ...(semanaLabel ? { Semana: semanaLabel } : {}),
+      ...(mostraColaborador ? { Colaborador: colab.nome(g.colaboradorId) || '—' } : {}),
+      ...(mostraColaborador ? { Função: colab.funcao(g.colaboradorId) || '—' } : {}),
+      Projeto: proj.nome(g.projetoId) || '—',
+      Apontamentos: g.qtd,
+      'Horas (h)': Number((g.ms / 3600000).toFixed(2)),
+    }));
+    linhas.sort(
+      (x, y) =>
+        (x.Colaborador || '').localeCompare(y.Colaborador || '', 'pt-BR') ||
+        x.Projeto.localeCompare(y.Projeto, 'pt-BR')
+    );
+
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, utils.json_to_sheet(linhas), 'Pessoa x Projeto');
+    writeFile(wb, `horas_resumo_${range.de}_a_${range.ate}.xlsx`);
+  }
+
+  // Detalhado: os apontamentos já filtrados (um por linha) e o resumo de cada
+  // gráfico. Import dinâmico do xlsx igual aos outros módulos.
   async function exportarXLSX() {
     const { utils, writeFile } = await import('xlsx');
 
     // Uma coluna por campo presente nos apontamentos exportados.
     const labels = labelsUsados(list);
     const detalhe = list.map((a) => ({
+      Semana: semanaUtil(a.inicio).label,
       ...(mostraColaborador ? { Colaborador: colab.nome(a.colaboradorId) || '—' } : {}),
       ...(mostraColaborador ? { Função: colab.funcao(a.colaboradorId) || '—' } : {}),
       Projeto: proj.nome(a.projetoId) || '—',
@@ -187,7 +231,7 @@ export default function DashboardPage() {
       id: 'projeto',
       titulo: 'Horas por projeto',
       chart: (
-        <BrandPieChart
+        <RankingHoras
           data={porProjeto}
           onSelect={(n) => openPopup(`Projeto · ${n}`, (a) => proj.nome(a.projetoId) === n)}
         />
@@ -280,6 +324,31 @@ export default function DashboardPage() {
       {/* Filtros: período (consulta ao banco) + gerência/projeto/colaborador (na tela) */}
       <div className="horas-card">
         <div className="horas-toolbar" style={{ marginBottom: 0 }}>
+          <div className="horas-fld" style={{ maxWidth: 230 }}>
+            <label htmlFor="horas-dash-semana">Semana</label>
+            <select
+              id="horas-dash-semana"
+              value={semanaAtual}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                const [de, ate] = e.target.value.split('|');
+                setRange({ de, ate });
+              }}
+            >
+              <option value="">{semanaAtual ? 'Escolher semana' : 'Período livre'}</option>
+              {anosSemanas.map((ano) => (
+                <optgroup key={ano} label={String(ano)}>
+                  {semanas
+                    .filter((s) => s.ano === ano)
+                    .map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
           <div className="horas-fld" style={{ maxWidth: 150 }}>
             <label htmlFor="horas-dash-de">De</label>
             <input id="horas-dash-de" type="date" value={range.de} onChange={(e) => setRange((r) => ({ ...r, de: e.target.value }))} />
@@ -339,7 +408,7 @@ export default function DashboardPage() {
               Limpar filtros
             </button>
           ) : null}
-          <button className="horas-btn2" type="button" onClick={exportarXLSX} disabled={!list.length}>
+          <button className="horas-btn2" type="button" onClick={() => setEscolhaExport(true)} disabled={!list.length}>
             <FileSpreadsheet size={16} color="#1D6F42" /> Exportar Excel
           </button>
         </div>
@@ -382,6 +451,42 @@ export default function DashboardPage() {
           </section>
         ))}
       </div>
+
+      {escolhaExport ? (
+        <Modal titulo="Exportar Excel" onClose={() => setEscolhaExport(false)} fechar className="horas-modal-sm">
+          <p className="horas-modal-msg">
+            {list.length} apontamento(s) com os filtros atuais. Como você quer a planilha?
+          </p>
+          <div className="horas-export-opcoes">
+            <button
+              type="button"
+              className="horas-export-opcao"
+              onClick={() => {
+                setEscolhaExport(false);
+                exportarResumoPessoaProjeto();
+              }}
+            >
+              <strong>Resumido por pessoa/projeto</strong>
+              <span>
+                {mostraColaborador
+                  ? 'Uma linha por pessoa em cada projeto, com a soma das horas.'
+                  : 'Uma linha por projeto, com a soma das horas.'}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="horas-export-opcao"
+              onClick={() => {
+                setEscolhaExport(false);
+                exportarXLSX();
+              }}
+            >
+              <strong>Detalhado</strong>
+              <span>Todos os apontamentos, um por linha, mais o resumo dos gráficos.</span>
+            </button>
+          </div>
+        </Modal>
+      ) : null}
 
       {popup ? (
         <Modal titulo={popup.title} onClose={() => setPopup(null)} fechar className="horas-modal-lg">

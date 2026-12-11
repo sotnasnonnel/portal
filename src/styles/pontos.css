@@ -992,7 +992,7 @@ html[data-pts-tema] .notif-head strong { color: #fff; }
 html[data-pts-tema="halloween"] .notif-head strong { color: #ece3d4; }
 html[data-pts-tema] .notif-head .notif-fechar,
 html[data-pts-tema] .notif-head button { color: rgba(255, 255, 255, .85); }
-html[data-pts-tema] .notif-head .notif-fechar:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+html[data-pts-tema] .notif-head :is(.notif-fechar, .notif-lertodas):hover { background: rgba(255, 255, 255, .14); color: #fff; }
 html[data-pts-tema] .notif-item.is-nova { background: color-mix(in srgb, var(--t-acc) 7%, #fff); }
 html[data-pts-tema] .notif-item.is-nova:hover { background: color-mix(in srgb, var(--t-acc) 13%, #fff); }
 
@@ -1093,8 +1093,10 @@ html[data-pts-tema="halloween"] .feed-page .feed-modal-fundo {
   --ink: #0f172a; --ink-soft: #334155; --muted: #64748b; --blue: #26405d; --blue-soft: #d8dfe8;
 }
 html[data-pts-tema="halloween"] .feed-page .feed-modal .feed-av { background: var(--blue-soft); color: var(--blue); }
-/* Dentro da Home escura do Halloween, a lista do sino volta aos tokens claros. */
-html[data-pts-tema="halloween"] .notif-pop {
+/* A lista do sino mora dentro da .portal-header, que em todo tema troca --ink,
+   --muted e --bg-soft pelas cores da barra (texto branco no Natal). O painel é
+   branco, então volta aos tokens claros — senão o texto some no fundo. */
+html[data-pts-tema] .notif-pop {
   color-scheme: light;
   --bg: #fff; --bg-soft: #f8fafc; --border: #e2e8f0; --border-strong: #cbd5e1;
   --ink: #0f172a; --ink-soft: #334155; --muted: #64748b; --blue: #26405d; --blue-soft: #d8dfe8;

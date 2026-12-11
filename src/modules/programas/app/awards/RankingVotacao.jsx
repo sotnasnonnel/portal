@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AWARDS_CATEGORIAS } from '../../../../config/programas';
-import { buscarResultado } from '../../lib/awards';
+import { buscarResultado, buscarVotosNominais } from '../../lib/awards';
 import { nomeDoProjeto, rankingDaCategoria } from '../../lib/awardsRegras';
 
 /**
@@ -11,6 +11,7 @@ import { nomeDoProjeto, rankingDaCategoria } from '../../lib/awardsRegras';
  */
 export default function RankingVotacao({ finalistas, onVer }) {
   const [linhas, setLinhas] = useState([]);
+  const [votos, setVotos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [hora, setHora] = useState(null);
@@ -19,7 +20,9 @@ export default function RankingVotacao({ finalistas, onVer }) {
     setCarregando(true);
     setErro('');
     try {
-      setLinhas(await buscarResultado());
+      const [resultado, nominais] = await Promise.all([buscarResultado(), buscarVotosNominais()]);
+      setLinhas(resultado);
+      setVotos(nominais);
       setHora(new Date());
     } catch (e) {
       setErro(e.message);
@@ -36,7 +39,7 @@ export default function RankingVotacao({ finalistas, onVer }) {
     <>
       <div className="pg-aw-ranking-topo">
         <p className="pg-aw-dica" style={{ margin: 0 }}>
-          Só você vê esta aba. 1º lugar vale 3 pontos, 2º vale 2 e 3º vale 1.
+          Só você vê esta aba, inclusive quem votou em quem. 1º lugar vale 3 pontos, 2º vale 2 e 3º vale 1.
           {hora && ` Atualizado às ${hora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`}
         </p>
         <button type="button" className="pg-btn pg-btn-ghost" onClick={carregar} disabled={carregando}>
@@ -104,9 +107,55 @@ export default function RankingVotacao({ finalistas, onVer }) {
                 </table>
               </div>
             )}
+            <QuemVotou votos={votos.filter((v) => v.categoria === c.valor)} porId={porId} onVer={onVer} />
           </section>
         );
       })}
+    </>
+  );
+}
+
+/** Uma linha por eleitor, com o projeto que ele pôs em 1º, 2º e 3º. */
+function QuemVotou({ votos, porId, onVer }) {
+  const porEleitor = new Map();
+  votos.forEach((v) => {
+    if (!porEleitor.has(v.eleitor_id)) porEleitor.set(v.eleitor_id, { id: v.eleitor_id, nome: v.eleitor_nome, escolhas: [] });
+    porEleitor.get(v.eleitor_id).escolhas[v.posicao - 1] = v.projeto_id;
+  });
+  const eleitores = [...porEleitor.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (eleitores.length === 0) return null;
+
+  const celula = (id) => {
+    const p = id && porId.get(id);
+    if (!p) return '—';
+    return <button type="button" className="pg-link" onClick={() => onVer(p)}>{nomeDoProjeto(p)}</button>;
+  };
+
+  return (
+    <>
+      <h3 className="pg-aw-quemvotou-tit">Quem votou</h3>
+      <div className="pg-tabela-scroll">
+        <table className="pg-tabela pg-aw-placar">
+          <thead>
+            <tr>
+              <th>Quem votou</th>
+              <th>1º lugar</th>
+              <th>2º lugar</th>
+              <th>3º lugar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {eleitores.map((e) => (
+              <tr key={e.id}>
+                <td>{e.nome}</td>
+                <td>{celula(e.escolhas[0])}</td>
+                <td>{celula(e.escolhas[1])}</td>
+                <td>{celula(e.escolhas[2])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

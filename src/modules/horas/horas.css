@@ -188,6 +188,99 @@
   overflow-x: hidden;
 }
 
+/* Ranking de projetos (RankingHoras em Charts.jsx): uma linha por projeto,
+   rolando dentro do quadro quando passa da altura. */
+.horas-ranking {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.horas-ranking-resumo {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--h-muted);
+}
+.horas-ranking-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-1) 0 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.horas-ranking-lista button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 7px var(--space-2);
+  border: 0;
+  border-radius: var(--h-radius-md);
+  background: transparent;
+  color: var(--h-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.horas-ranking-lista button:hover {
+  background: var(--h-brand-50);
+}
+.horas-ranking-lista button:focus-visible {
+  outline: 2px solid var(--h-primary);
+  outline-offset: -2px;
+}
+.horas-ranking-pos {
+  flex: none;
+  width: 22px;
+  text-align: right;
+  font-size: var(--font-size-xs);
+  color: var(--h-muted);
+  font-variant-numeric: tabular-nums;
+}
+.horas-ranking-corpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.horas-ranking-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.horas-ranking-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.horas-ranking-valor {
+  flex: none;
+  font-size: var(--font-size-xs);
+  color: var(--h-muted);
+  font-variant-numeric: tabular-nums;
+}
+.horas-ranking-valor b {
+  color: var(--h-ink);
+  font-weight: 600;
+  margin-right: 4px;
+}
+.horas-ranking-trilho {
+  display: block;
+  height: 6px;
+  border-radius: var(--h-radius-full);
+  background: var(--h-gray-100, #f1f5f9);
+  overflow: hidden;
+}
+.horas-ranking-trilho > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--h-primary);
+}
+
 /* Legenda da rosca (LegendaRolavel em Charts.jsx): o teto de altura/largura
    vem do wrapperStyle; aqui só o desenho de cada item. */
 .horas-legenda {
@@ -1275,6 +1368,40 @@
 .horas-modal-manual .horas-ss-btn {
   min-height: var(--ctl-h-lg);
   font-size: var(--font-size-md);
+}
+/* Escolha do formato do Excel no Dashboard: cada opção já exporta. */
+.horas-export-opcoes {
+  display: grid;
+  gap: 10px;
+}
+.horas-export-opcao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--h-border);
+  border-radius: var(--h-radius-lg);
+  background: var(--h-panel);
+  color: var(--h-ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.horas-export-opcao:hover {
+  border-color: var(--h-primary);
+  background: var(--h-brand-50);
+}
+.horas-export-opcao:focus-visible {
+  outline: none;
+  border-color: var(--h-primary);
+  box-shadow: var(--h-focus);
+}
+.horas-export-opcao strong {
+  font-size: var(--font-size-md);
+}
+.horas-export-opcao span {
+  font-size: var(--font-size-sm);
+  color: var(--h-muted);
 }
 .horas-modal-row2 {
   display: grid;

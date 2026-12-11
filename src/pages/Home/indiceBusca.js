@@ -1,7 +1,7 @@
 import {
   Users, BarChart3, CreditCard, Headset, Sparkles, ShieldCheck, Blocks, Radar, Target,
   Building2, MonitorSmartphone, Boxes, Route, Car, BedDouble, ClipboardCheck, Newspaper,
-  Megaphone, Star, MessageSquarePlus, Smile, Lock, ExternalLink, FilePlus2, Receipt, CalendarDays,
+  Megaphone, Star, MessageSquarePlus, Smile, Lock, ExternalLink, FilePlus2, Receipt, CalendarDays, HelpCircle,
 } from 'lucide-react';
 import { isSuperAdmin } from '../../config/superAdmin';
 import { TODOS_SERVICOS, podeAcessarAdm } from '../../config/administrativo';
@@ -236,6 +236,7 @@ export function montarIndiceBusca({ user, modules } = {}) {
   if (veResumoHumor(user) || veResumoEmpresa(user)) {
     e.push({ titulo: 'Humor da equipe', onde: 'Portal', termos: 'humor do dia clima', href: '/humor', Icon: Smile, tipo: 'modulo' });
   }
+  e.push({ titulo: 'Dúvidas', onde: 'Portal', termos: 'ajuda faq perguntas guia colaborador phd experience benefícios plano de saúde bradesco dental holerite férias ponto previdência vesting ifood wellhub wellz onhappy movida seguro de vida prestador pj ajuda de custo', href: '/duvidas', Icon: HelpCircle, tipo: 'modulo' });
   e.push({ titulo: 'Aviso de Privacidade', onde: 'Portal', termos: 'lgpd dados pessoais', href: '/privacidade', Icon: Lock, tipo: 'tela' });
   if (isSuperAdmin(user)) {
     e.push({ titulo: 'Gerenciar acessos', onde: 'Portal', termos: 'permissões papéis acesso admin', href: '/portal-admin', Icon: ShieldCheck, tipo: 'modulo' });
