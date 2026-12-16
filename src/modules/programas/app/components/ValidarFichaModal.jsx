@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Check, CheckCircle2, Loader2, X } from 'lucide-react';
 import {
-  MAX_REQUISITOS, PONTOS_REQUISITO, REQUISITOS, VALIDACAO_LABEL, fmtPontos, notaRequisitos, calcularFinanceiro, calcularTempo, notaFacilidade, pendencias,
+  MAX_REQUISITOS, REQUISITOS, VALIDACAO_LABEL, fmtPontos, notaRequisitos, calcularFinanceiro, calcularTempo, notaFacilidade, pendencias,
 } from '../../lib/roi';
 
 /**
@@ -13,7 +13,7 @@ import {
  * esses três valores contra as evidências, e abrir a ficha inteira para isso
  * seria o caminho longo. A ficha completa fica a um link.
  *
- * Os 4 requisitos (✓ atende = +PONTOS_REQUISITO no ranking) são obrigatórios para
+ * Os requisitos (✓ atende = soma os pontos dele no ranking) são obrigatórios para
  * validar: sem marcar, a ficha entraria com 0 nesses pontos por esquecimento.
  */
 
@@ -95,18 +95,18 @@ export default function ValidarFichaModal({ ficha, registro, onFechar, onValidar
 
           <div className="pg-campo pg-roi-depois">
             <label>Requisitos <span className="pg-roi-pts">· {fmtPontos(pontosReq)}/{fmtPontos(MAX_REQUISITOS)} pts</span></label>
-            <p className="pg-campo-dica">Cada requisito atendido soma {fmtPontos(PONTOS_REQUISITO)} ponto{PONTOS_REQUISITO === 1 ? '' : 's'} no ranking.</p>
+            <p className="pg-campo-dica">Cada requisito atendido soma os seus pontos no ranking.</p>
             <ul className="pg-roi-requisitos">
               {REQUISITOS.map((r) => (
                 <li key={r.campo}>
-                  <span>{r.label}</span>
+                  <span>{r.label} <span className="pg-roi-pts">· {fmtPontos(r.pontos)} pt{r.pontos === 1 ? '' : 's'}</span></span>
                   <span className="pg-chips">
                     <button
                       type="button"
                       className={`pg-chip pg-req-sim ${requisitos[r.campo] === true ? 'is-on' : ''}`}
                       aria-pressed={requisitos[r.campo] === true}
                       aria-label={`${r.label}: atende`}
-                      title="Atende (+1 ponto)"
+                      title={`Atende (+${fmtPontos(r.pontos)} ponto${r.pontos === 1 ? '' : 's'})`}
                       onClick={() => marcar(r.campo, true)}
                     >
                       <Check size={14} />

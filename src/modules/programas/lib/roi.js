@@ -62,24 +62,25 @@ export const FACILIDADE = [
 ];
 
 /**
- * Os 4 requisitos que a equipe de Inovação marca no parecer: ✓ atende (+1
- * ponto no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
+ * Os requisitos que a equipe de Inovação marca no parecer: ✓ atende (soma
+ * `pontos` no ranking) ou ✗ não atende. `null` = ainda não avaliado, vale 0.
  */
 export const REQUISITOS = [
-  { campo: 'req_continuidade', label: 'Tem continuidade garantida' },
-  { campo: 'req_qtd_obras', label: 'Aplicado em mais de uma obra' },
-  { campo: 'req_semelhantes', label: 'Não tem iniciativas semelhantes já implementadas' },
-  { campo: 'req_resolve_obra', label: 'Resolve o problema da obra' },
+  { campo: 'req_continuidade', label: 'Tem continuidade garantida', pontos: 1 },
+  { campo: 'req_qtd_obras', label: 'Aplicado em mais de uma obra', pontos: 1 },
+  { campo: 'req_semelhantes', label: 'Não tem iniciativas semelhantes já implementadas', pontos: 1 },
+  { campo: 'req_resolve_obra', label: 'Resolve o problema da obra', pontos: 1 },
+  { campo: 'req_alinhamento', label: 'Alinhamento Estratégico', pontos: 4 },
 ];
 
 /**
  * Pesos, em pontos inteiros e sem conversão de escala: em cada um dos 3
  * critérios (custo, tempo, facilidade) o 1º lugar leva 3, o 2º leva 2 e o 3º
- * leva 1 (máx. 9); cada requisito atendido leva 1 (máx. 4). Total máximo 13.
+ * leva 1 (máx. 9); cada requisito atendido leva os seus `pontos` (máx. 8).
+ * Total máximo 17.
  */
 export const PONTOS_POSICAO = { 1: 3, 2: 2, 3: 1 };
-export const PONTOS_REQUISITO = 1;
-export const MAX_REQUISITOS = REQUISITOS.length * PONTOS_REQUISITO;
+export const MAX_REQUISITOS = REQUISITOS.reduce((a, r) => a + r.pontos, 0);
 export const MAX_CRITERIOS = 3 * PONTOS_POSICAO[1];
 export const NOTA_MAXIMA = MAX_CRITERIOS + MAX_REQUISITOS;
 
@@ -88,12 +89,13 @@ export const fmtPontos = (n) => fmtNum.format(n);
 
 export function notaRequisitos(f) {
   const marcados = REQUISITOS.map((r) => f[r.campo]);
-  const atendidos = marcados.filter((v) => v === true).length;
+  const atendidos = REQUISITOS.filter((r) => f[r.campo] === true);
+  const pontos = atendidos.reduce((a, r) => a + r.pontos, 0);
   return {
     avaliados: marcados.every((v) => v === true || v === false),
-    atendidos,
-    bruto: atendidos * PONTOS_REQUISITO,
-    nota: atendidos * PONTOS_REQUISITO,
+    atendidos: atendidos.length,
+    bruto: pontos,
+    nota: pontos,
   };
 }
 
@@ -227,7 +229,7 @@ function posicoes(itens, valor) {
  * Monta o ranking: só ficha VALIDADA, completa e elegível. Em cada critério
  * (redução de custo, redução de tempo, facilidade) o 1º, o 2º e o 3º levam
  * pontos (PONTOS_POSICAO); somam-se os requisitos da equipe de Inovação
- * (PONTOS_REQUISITO por requisito atendido). Total de 0 a NOTA_MAXIMA (13),
+ * (`pontos` de cada requisito atendido). Total de 0 a NOTA_MAXIMA (17),
  * em pontos inteiros — ver os pesos acima.
  *
  * Empate no total: prevalece quem mais engajou — aqui medido pelos registros
@@ -314,7 +316,7 @@ const COLUNAS = `
   tempo_antes, tempo_depois, tempo_unidade, tempo_execucoes, detalhe_tempo,
   gasto_descricao, gasto_antes, gasto_atual, custo_solucao, detalhe_financeiro,
   fac_desenvolver, fac_implantar, fac_treinamento, fac_autonomia,
-  req_continuidade, req_qtd_obras, req_semelhantes, req_resolve_obra,
+  req_continuidade, req_qtd_obras, req_semelhantes, req_resolve_obra, req_alinhamento,
   validacao, parecer, validado_por, validado_em, criado_em, updated_at
 `;
 
@@ -379,7 +381,7 @@ export async function salvarFicha(ideiaId, fichaAtual, valores, autorId) {
   return data;
 }
 
-/** Parecer da equipe de Inovação (admin do módulo), com os 4 requisitos. */
+/** Parecer da equipe de Inovação (admin do módulo), com os requisitos. */
 export async function validarFicha(ficha, { validacao, parecer, requisitos = {} }, validadorId) {
   const decidida = validacao !== 'pendente';
   const { data, error } = await supabase

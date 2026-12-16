@@ -6,7 +6,7 @@ import { ehAdminProgramas } from '../../../../config/programas';
 import { REGRAS_INOVACAO } from '../../../../config/programasTermos';
 import { listarIdeias } from '../../lib/ideias';
 import {
-  MAX_CRITERIOS, MAX_REQUISITOS, NOTA_MAXIMA, PONTOS_POSICAO, PONTOS_REQUISITO, PRAZO_RELATORIO, REQUISITOS, calcularFinanceiro, fmtPontos, calcularTempo, listarFichas, montarRanking,
+  MAX_CRITERIOS, MAX_REQUISITOS, NOTA_MAXIMA, PONTOS_POSICAO, PRAZO_RELATORIO, REQUISITOS, calcularFinanceiro, fmtPontos, calcularTempo, listarFichas, montarRanking,
   notaFacilidade, situacaoFicha, validarFicha,
 } from '../../lib/roi';
 import ValidarFichaModal from '../components/ValidarFichaModal';
@@ -151,9 +151,8 @@ export default function Ranking() {
               Pontuação de 0 a {NOTA_MAXIMA}. Em cada critério, 1º lugar leva {fmtPontos(PONTOS_POSICAO[1])} pontos,
               2º leva {fmtPontos(PONTOS_POSICAO[2])} e 3º leva {fmtPontos(PONTOS_POSICAO[3])} — máximo de{' '}
               {fmtPontos(MAX_CRITERIOS)}. Somam-se até {fmtPontos(MAX_REQUISITOS)} pontos dos requisitos
-              avaliados pela equipe de Inovação ({fmtPontos(PONTOS_REQUISITO)} por requisito atendido):
-              continuidade garantida, aplicado em mais de uma obra, não tem iniciativas semelhantes já
-              implementadas e resolve o problema da obra. Os três
+              avaliados pela equipe de Inovação:{' '}
+              {REQUISITOS.map((r) => `${r.label} (${fmtPontos(r.pontos)})`).join(', ')}. Os três
               primeiros no total são os vencedores. Empate no total: prevalece quem mais engajou no Campo de Ideias.
             </p>
 
