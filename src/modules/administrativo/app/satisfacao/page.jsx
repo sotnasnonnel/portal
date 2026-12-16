@@ -2,15 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Star, AlertCircle, MessageSquareText, ArrowRight, RotateCcw } from 'lucide-react';
 import FiltroArea from '../components/FiltroArea';
+import FiltroPeriodo from '../components/FiltroPeriodo';
 import { CabecalhoPagina, Carregando, Vazio } from '../components/ui';
 import { useAuth } from '../../../../contexts/AuthContext';
-import { getClasse, getServico } from '../../../../config/administrativo';
+import { getClasse, getServico, podeVerSatisfacao } from '../../../../config/administrativo';
 import { listarAvaliacoes } from '../../lib/chamados';
 import {
   resumoSatisfacao, faixaDaMedia, posicaoNaEscala, comentarios,
   MINIMO_CONFIAVEL, NOTA_MIN, NOTA_MAX, NOTA_BAIXA_ATE,
 } from '../../lib/satisfacao';
 import { filtrarPorArea } from '../../lib/indicadores';
+import { mesAtual, filtrarPorPeriodo } from '../../lib/periodo';
 
 const umaCasa = (n) => (n === null ? '—' : n.toFixed(1).replace('.', ','));
 const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—');
@@ -19,13 +21,14 @@ const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '�
 const MARCAS = Array.from({ length: NOTA_MAX - NOTA_MIN + 1 }, (_, i) => NOTA_MIN + i);
 
 export default function SatisfacaoAdm() {
-  const { modules } = useAuth();
+  const { user, modules } = useAuth();
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [soBaixas, setSoBaixas] = useState(false);
   // Total / ADM / TI — o mesmo recorte e a mesma regra dos Indicadores.
   const [area, setArea] = useState('todos');
+  const [periodo, setPeriodo] = useState(mesAtual);
   const blocoObs = useRef(null);
 
   const carregar = useCallback(async () => {
@@ -42,17 +45,20 @@ export default function SatisfacaoAdm() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const daArea = useMemo(() => filtrarPorArea(avaliacoes, area), [avaliacoes, area]);
-  const observacoes = useMemo(
-    () => comentarios(daArea, { apenasBaixas: soBaixas }),
-    [daArea, soBaixas]
+  const filtradas = useMemo(
+    () => filtrarPorPeriodo(filtrarPorArea(avaliacoes, area), periodo, 'avaliado_em'),
+    [avaliacoes, area, periodo]
   );
-  const quantasBaixas = useMemo(() => comentarios(daArea, { apenasBaixas: true }).length, [daArea]);
+  const observacoes = useMemo(
+    () => comentarios(filtradas, { apenasBaixas: soBaixas }),
+    [filtradas, soBaixas]
+  );
+  const quantasBaixas = useMemo(() => comentarios(filtradas, { apenasBaixas: true }).length, [filtradas]);
 
   // Gate de UI — a RLS é quem realmente restringe os dados.
-  if (modules?.administrativo !== 'admin') return <Navigate to="/administrativo/novo" replace />;
+  if (!podeVerSatisfacao(user, modules)) return <Navigate to="/administrativo/novo" replace />;
 
-  const { total, media, distribuicao, porServico } = resumoSatisfacao(daArea);
+  const { total, media, distribuicao, porServico } = resumoSatisfacao(filtradas);
   const maiorNaDistribuicao = Math.max(1, ...distribuicao.map((d) => d.total));
 
   // A nota baixa é o que pede ação nesta tela, e a lista dela fica no fim da
@@ -81,16 +87,23 @@ export default function SatisfacaoAdm() {
       )}
 
       <FiltroArea valor={area} onChange={setArea} />
+      <FiltroPeriodo
+        valor={periodo}
+        onChange={setPeriodo}
+        itens={avaliacoes}
+        campo="avaliado_em"
+        dica="Vale a data em que a avaliação foi feita."
+      />
 
       {/* Com erro a lista está vazia por falha: dizer "nenhuma avaliação" ali
           seria afirmar o que não se sabe. */}
       {carregando ? (
         <Carregando />
       ) : erro ? null : total === 0 ? (
-        <Vazio Icon={Star} titulo={avaliacoes.length === 0 ? 'Nenhuma avaliação registrada ainda' : 'Nenhuma avaliação desta área ainda'}>
+        <Vazio Icon={Star} titulo={avaliacoes.length === 0 ? 'Nenhuma avaliação registrada ainda' : 'Nenhuma avaliação com estes filtros'}>
           {avaliacoes.length === 0
             ? 'Elas aparecem aqui conforme os chamados são concluídos e avaliados.'
-            : 'Troque a área acima para ver as demais.'}
+            : 'Troque a área ou o período acima para ver as demais.'}
         </Vazio>
       ) : (
         <>

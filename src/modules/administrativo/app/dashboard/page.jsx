@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BarChart3, AlertCircle, Info, ArrowRight, Plus, RotateCcw } from 'lucide-react';
 import ListaAtrasados from '../components/ListaAtrasados';
 import FiltroArea from '../components/FiltroArea';
+import FiltroPeriodo from '../components/FiltroPeriodo';
 import { CabecalhoPagina, Carregando, Vazio } from '../components/ui';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { listarParaIndicadores } from '../../lib/chamados';
@@ -11,6 +12,7 @@ import { listarParaIndicadores } from '../../lib/chamados';
 import { listarProcessos } from '../../../mobilizacao/lib/mobilizacao';
 import { tempoMedioDias } from '../../../mobilizacao/lib/tempoProcesso';
 import { resumoIndicadores, filtrarPorArea } from '../../lib/indicadores';
+import { mesAtual, filtrarPorPeriodo } from '../../lib/periodo';
 import { STATUS_LABEL } from '../../lib/statusChamado';
 
 const pct = (n) => (n === null ? '—' : `${n}%`);
@@ -20,7 +22,7 @@ const pct = (n) => (n === null ? '—' : `${n}%`);
 const POUCOS_MEDIDOS = 3;
 
 const peDoTempo = ({ total }) => {
-  if (!total) return 'nenhum processo concluído ainda';
+  if (!total) return 'nenhum processo concluído';
   return total === 1 ? 'tempo médio, em 1 processo concluído' : `tempo médio, em ${total} processos concluídos`;
 };
 
@@ -28,7 +30,7 @@ const peDoTempo = ({ total }) => {
 // Cancelado também encerra: sem ele, "2 atendidos e 1 reprovado" embaixo de um
 // total 4 parecia conta errada.
 const resumoEncerrados = ({ encerrados, atendidos, reprovados }) => {
-  if (!encerrados) return 'nenhum ainda';
+  if (!encerrados) return 'nenhum';
   if (atendidos === encerrados) return 'todos atendidos';
   return [
     [atendidos, 'atendido'], [reprovados, 'reprovado'], [encerrados - atendidos - reprovados, 'cancelado'],
@@ -66,6 +68,7 @@ export default function DashboardAdm() {
   const [erro, setErro] = useState('');
   const [verAtrasados, setVerAtrasados] = useState(false);
   const [area, setArea] = useState('todos');
+  const [periodo, setPeriodo] = useState(mesAtual);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -95,9 +98,16 @@ export default function DashboardAdm() {
   const agora = Date.now();
   // O filtro entra ANTES do resumo: assim todo número da tela — cartões, SLA,
   // atrasados e as duas tabelas — fala da mesma área, sem conta paralela.
-  const r = resumoIndicadores(filtrarPorArea(chamados, area), agora);
-  const tempoPessoas = tempoMedioDias(processos.filter((p) => p.fluxo === 'mobilizacao_pessoa'));
-  const tempoEmpresas = tempoMedioDias(processos.filter((p) => p.fluxo === 'mobilizacao_empresa'));
+  const daArea = filtrarPorArea(chamados, area);
+  // Fila e vencidos são o retrato de AGORA e ignoram o período: o chamado mais
+  // atrasado costuma ser de um mês anterior, e o padrão da tela o esconderia.
+  const hoje = resumoIndicadores(daArea, agora);
+  // O resto é do período, pela data de ABERTURA.
+  const r = resumoIndicadores(filtrarPorPeriodo(daArea, periodo, 'criado_em'), agora);
+  // Mobilização entra pelo mês da conclusão, como no resumo mensal dela.
+  const processosDoPeriodo = filtrarPorPeriodo(processos, periodo, 'concluido_real');
+  const tempoPessoas = tempoMedioDias(processosDoPeriodo.filter((p) => p.fluxo === 'mobilizacao_pessoa'));
+  const tempoEmpresas = tempoMedioDias(processosDoPeriodo.filter((p) => p.fluxo === 'mobilizacao_empresa'));
   const souDoTime = modules?.administrativo === 'admin' || modules?.administrativo === 'atendente';
   // Mobilização é trabalho do time do Adm; no recorte de TI estes dois cartões
   // não têm o que dizer, e some em vez de mostrar "—". Para quem só abre chamado
@@ -107,13 +117,13 @@ export default function DashboardAdm() {
     && (souDoTime || tempoPessoas.total > 0 || tempoEmpresas.total > 0);
   // A fila tem filtro de área próprio: com ADM ou TI marcado aqui, o link levaria
   // a uma lista maior do que o número clicado.
-  const abertosLevaAFila = souDoTime && area === 'todos' && r.abertos > 0;
+  const abertosLevaAFila = souDoTime && area === 'todos' && hoje.abertos > 0;
   const blocoEmAberto = (
     <>
-      <span className="adm-ind-rot">Em aberto</span>
-      <strong className="adm-ind-num">{r.abertos}</strong>
+      <span className="adm-ind-rot">Em aberto agora</span>
+      <strong className="adm-ind-num">{hoje.abertos}</strong>
       <span className="adm-ind-pe">
-        de {r.total} {r.total === 1 ? 'chamado' : 'chamados'} no total
+        de {hoje.total} {hoje.total === 1 ? 'chamado' : 'chamados'} no total
         {abertosLevaAFila && <span className="adm-ind-ver"> · ver na fila <ArrowRight size={12} aria-hidden="true" /></span>}
       </span>
     </>
@@ -124,7 +134,7 @@ export default function DashboardAdm() {
       <CabecalhoPagina
         Icon={BarChart3}
         titulo="Indicadores"
-        subtitulo="Como está a operação do Atendimento agora, com todo o histórico de chamados."
+        subtitulo="Como está a operação do Atendimento: fila, prazos e tempo de atendimento."
       />
 
       {erro && (
@@ -148,12 +158,19 @@ export default function DashboardAdm() {
       )}
 
       <FiltroArea valor={area} onChange={setArea} />
+      <FiltroPeriodo
+        valor={periodo}
+        onChange={setPeriodo}
+        itens={chamados}
+        campo="criado_em"
+        dica="Pela abertura do chamado (na mobilização, pela conclusão). Vencidos e em aberto mostram sempre a situação de agora."
+      />
 
       {/* Com erro a lista está vazia por falha, não por falta de chamado: dizer
           "nada para medir" ali seria afirmar o que não se sabe. */}
       {carregando ? (
         <Carregando />
-      ) : erro ? null : r.total === 0 ? (
+      ) : erro ? null : hoje.total === 0 ? (
         <Vazio
           Icon={BarChart3}
           titulo={area === 'todos' ? 'Nenhum chamado para medir ainda' : 'Nenhum chamado desta área para medir ainda'}
@@ -173,7 +190,7 @@ export default function DashboardAdm() {
           <div className="adm-ind-tiles">
             {/* Só vira botão quando há o que abrir: um cartão clicável que
                 revela lista vazia é promessa quebrada. */}
-            {r.atrasados > 0 ? (
+            {hoje.atrasados > 0 ? (
               <button
                 type="button"
                 className="adm-card adm-ind-tile adm-ind-tile-btn is-alerta"
@@ -181,7 +198,7 @@ export default function DashboardAdm() {
                 aria-haspopup="dialog"
               >
                 <span className="adm-ind-rot">Vencidos agora</span>
-                <strong className="adm-ind-num tom-baixa">{r.atrasados}</strong>
+                <strong className="adm-ind-num tom-baixa">{hoje.atrasados}</strong>
                 <span className="adm-ind-pe adm-ind-acao">
                   passaram do prazo · ver quais <ArrowRight size={12} aria-hidden="true" />
                 </span>
@@ -224,25 +241,25 @@ export default function DashboardAdm() {
             <div className="adm-card">
               <h2 className="adm-card-tit">Chamados em aberto por tipo</h2>
               <p className="adm-campo-dica">Do maior volume para o menor — é onde a fila está.</p>
-              {r.abertosPorClasse.length === 0
+              {hoje.abertosPorClasse.length === 0
                 ? <p className="adm-campo-dica">Nada em aberto no momento.</p>
-                : <Barras itens={r.abertosPorClasse} />}
+                : <Barras itens={hoje.abertosPorClasse} />}
             </div>
 
             <div>
               <div className="adm-card">
                 <h2 className="adm-card-tit">Em aberto por situação</h2>
                 <p className="adm-campo-dica">Em que etapa cada chamado está parado.</p>
-                {r.abertosPorStatus.length === 0
+                {hoje.abertosPorStatus.length === 0
                   ? <p className="adm-campo-dica">Nada em aberto no momento.</p>
-                  : <Barras itens={r.abertosPorStatus} rotulo={(s) => STATUS_LABEL[s] || s} />}
+                  : <Barras itens={hoje.abertosPorStatus} rotulo={(s) => STATUS_LABEL[s] || s} />}
               </div>
 
               <div className="adm-card">
                 <h2 className="adm-card-tit">Cumprimento do prazo</h2>
                 {r.sla.medidos === 0 ? (
                   <p className="adm-campo-dica">
-                    Nenhum chamado fechado teve prazo definido ainda, então não há o que medir.
+                    Nenhum chamado fechado com prazo definido neste período, então não há o que medir.
                   </p>
                 ) : (
                   <>
@@ -296,6 +313,9 @@ export default function DashboardAdm() {
 
           <div className="adm-card">
             <h2 className="adm-card-tit">Detalhamento por serviço</h2>
+            <p className="adm-campo-dica">
+              {r.total === 0 ? 'Nenhum chamado aberto neste período.' : 'Só os chamados abertos no período escolhido.'}
+            </p>
             <div className="adm-tabela-scroll">
               <table className="adm-tabela adm-tabela-direita">
                 <thead>
@@ -337,7 +357,7 @@ export default function DashboardAdm() {
 
       {verAtrasados && (
         <ListaAtrasados
-          chamados={r.listaAtrasados}
+          chamados={hoje.listaAtrasados}
           agora={agora}
           souDoTime={souDoTime}
           onFechar={() => setVerAtrasados(false)}

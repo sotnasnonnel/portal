@@ -13,7 +13,7 @@ import {
 // ACOMPANHAR-> onde os chamados estão (quadro, fila, aprovações, indicadores);
 //              a RLS é quem limita o conteúdo — quem não é do time do Adm
 //              enxerga só os próprios chamados.
-export function navSections({ isAdmin = false, podeTorre = false } = {}) {
+export function navSections({ isAdmin = false, podeTorre = false, podeSatisfacao = false } = {}) {
   const secoes = [
     {
       label: 'Chamados',
@@ -49,17 +49,17 @@ export function navSections({ isAdmin = false, podeTorre = false } = {}) {
   if (podeTorre) {
     secoes[1].items.push({ label: 'Torre de controle', href: '/torre/mapa', Icon: Radar });
   }
+  const itensAdmin = [];
   if (isAdmin) {
-    secoes.push({
-      label: 'Administração',
-      key: 'admin',
-      items: [
-        { label: 'Configuração', href: '/administrativo/config', Icon: Settings2 },
-        { label: 'Fluxos de Aprovação', href: '/administrativo/fluxos', Icon: Workflow },
-        { label: 'Satisfação', href: '/administrativo/satisfacao', Icon: Star },
-      ],
-    });
+    itensAdmin.push(
+      { label: 'Configuração', href: '/administrativo/config', Icon: Settings2 },
+      { label: 'Fluxos de Aprovação', href: '/administrativo/fluxos', Icon: Workflow },
+    );
   }
+  if (podeSatisfacao) {
+    itensAdmin.push({ label: 'Satisfação', href: '/administrativo/satisfacao', Icon: Star });
+  }
+  if (itensAdmin.length) secoes.push({ label: 'Administração', key: 'admin', items: itensAdmin });
   return secoes;
 }
 

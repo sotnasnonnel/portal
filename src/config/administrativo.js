@@ -67,6 +67,19 @@ export const podeAcessarAdm = (user) => !ADM_EM_BREVE
   || ADM_LIBERADOS.includes((user?.email || '').trim().toLowerCase());
 
 /**
+ * Quem vê a tela de Satisfação além do admin do módulo. São atendentes: a RLS
+ * já lhes entrega as avaliações, e torná-los admin abriria também a
+ * Configuração e os Fluxos.
+ */
+const SATISFACAO_LIBERADOS = [
+  'daniela.sebrian@phdengenharia.eng.br',
+  'lennon.santos@phdengenharia.eng.br',
+];
+
+export const podeVerSatisfacao = (user, modules) => modules?.administrativo === 'admin'
+  || SATISFACAO_LIBERADOS.includes((user?.email || '').trim().toLowerCase());
+
+/**
  * Cadastro de campos extras. Ficou escondido enquanto o caminho não fechava:
  * os campos eram gravados mas só apareciam nos dois serviços sem formulário
  * próprio, falhando calado nos outros 24. Corrigido e reaberto.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AREAS_ADMINISTRATIVO, areasAdministrativoDe, CLASSES_ADM,
+  AREAS_ADMINISTRATIVO, areasAdministrativoDe, CLASSES_ADM, podeVerSatisfacao,
 } from './administrativo.js';
 import { ESTOQUE_LIBERADOS } from './estoque.js';
 import { MOBILIZACAO_LIBERADOS } from './mobilizacao.js';
@@ -71,4 +71,12 @@ test('prazo do lanche: 1 dia útil, 3 com "Outros"; os demais serviços seguem a
   assert.equal(textoDoPrazo('uber', 'viagem-uber', 1), '1 dia útil');
   assert.equal(textoDoPrazo('uber', 'viagem-uber', 2), '2 dias úteis');
   assert.equal(textoDoPrazo('uber', 'viagem-uber', null), '');
+});
+
+test('Satisfação: admin do módulo e os liberados por e-mail; atendente comum não', () => {
+  const atendente = { administrativo: 'atendente' };
+  assert.equal(podeVerSatisfacao({ email: 'x@phd.com' }, { administrativo: 'admin' }), true);
+  assert.equal(podeVerSatisfacao({ email: 'Daniela.Sebrian@phdengenharia.eng.br' }, atendente), true);
+  assert.equal(podeVerSatisfacao({ email: 'x@phd.com' }, atendente), false);
+  assert.equal(podeVerSatisfacao(null, undefined), false);
 });
