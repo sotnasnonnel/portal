@@ -111,6 +111,9 @@ export async function buscarFluxoGeral(supabase, solicitanteId) {
 // ⚠️ O banco recalcula a cadeia com uma CÓPIA destas regras
 // (app_private.rh_calcular_cadeia, supabase_migration_requisicoes_cadeia_servidor.sql)
 // e é ela que vale. Mudou aqui, mude lá também.
+// Exceção da Ajuda de Custo (supabase_migration_ajuda_custo_para_todos.sql):
+// pedido para si mesmo ou sem fluxo vai para o superior direto — ver
+// cadeiaAjudaCusto, abaixo.
 export async function buscarFluxoPorTipo(supabase, solicitanteId, tipo) {
   const { data, error } = await supabase
     .from('solicitacoes_rh_fluxos')
@@ -129,6 +132,26 @@ export async function buscarFluxoPorTipo(supabase, solicitanteId, tipo) {
   }
   return { fluxo: null, erro: null };
 }
+
+/**
+ * Quem aprova a Ajuda de Custo de quem não tem fluxo (ou pede para si mesmo):
+ * o superior direto de quem está logado. Devolve { aprovador: {id, nome} | null, erro }.
+ */
+export async function buscarAprovadorPadraoAjudaCusto(supabase) {
+  const { data, error } = await supabase.rpc('rh_aprovador_padrao_ajuda_custo');
+  if (error) return { aprovador: null, erro: error };
+  const linha = Array.isArray(data) ? data[0] : data;
+  return { aprovador: linha?.id ? { id: linha.id, nome: linha.nome } : null, erro: null };
+}
+
+/**
+ * Espelho da regra do banco para a Ajuda de Custo: quando a cadeia é o
+ * superior direto em vez do fluxo configurado. Ninguém aprova o próprio
+ * pagamento, então o pedido para si mesmo nunca usa o fluxo.
+ */
+export const usaAprovadorPadraoAjudaCusto = ({ solicitanteId, colaboradorId, temFluxo }) => (
+  (!!colaboradorId && colaboradorId === solicitanteId) || temFluxo === false
+);
 
 /**
  * Monta as linhas de etapas a partir da cadeia configurada.

@@ -1,8 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Loader2, AlertTriangle, Paperclip, X, CalendarClock } from 'lucide-react';
+import { Wallet, Loader2, AlertTriangle, Paperclip, X, CalendarClock, UserCheck } from 'lucide-react';
 import { supabase } from '../../../services/supabase';
 import { useRequisicaoForm } from './useRequisicaoForm';
+import { buscarAprovadorPadraoAjudaCusto, usaAprovadorPadraoAjudaCusto } from '../../../config/aprovacao';
 import {
   CAMPOS_AJUDA_CUSTO, camposVisiveisAjudaCusto, estadoInicialAjudaCusto,
   validarAjudaCusto, montarPayloadAjudaCusto,
@@ -20,16 +21,36 @@ const ANEXO_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg';
 
 export default function FormAjudaCusto() {
   const navigate = useNavigate();
-  const { equipe, loadingEquipe, fluxoOk, submitting, setSubmitting, criarComDetalhe } = useRequisicaoForm();
+  const { user, equipe, loadingEquipe, fluxoOk, submitting, setSubmitting, criarComDetalhe } = useRequisicaoForm();
   const [form, setForm] = useState(estadoInicialAjudaCusto);
-  const [colaboradorId, setColaboradorId] = useState('');
+  const [colaboradorEscolhido, setColaboradorId] = useState('');
+  // Superior direto: aprova quando o pedido é para si mesmo ou quando não há
+  // fluxo configurado (aberta a todos desde 23/12/2026). undefined = carregando.
+  const [aprovadorPadrao, setAprovadorPadrao] = useState(undefined);
   const [anexo, setAnexo] = useState(null);
   const [faltando, setFaltando] = useState([]);
   const [erro, setErro] = useState('');
   const [erroAnexo, setErroAnexo] = useState('');
   const fileRef = useRef(null);
 
-  const semFluxo = fluxoOk === false;
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let vivo = true;
+    buscarAprovadorPadraoAjudaCusto(supabase).then(({ aprovador }) => {
+      if (vivo) setAprovadorPadrao(aprovador);
+    });
+    return () => { vivo = false; };
+  }, [user]);
+
+  // Quem pode receber: a própria pessoa e, para quem tem equipe, os liderados.
+  const outros = equipe.filter((c) => c.id !== user?.id);
+  const soEu = !loadingEquipe && outros.length === 0;
+  const colaboradorId = colaboradorEscolhido || (soEu ? user?.id || '' : '');
+
+  const usaPadrao = usaAprovadorPadraoAjudaCusto({
+    solicitanteId: user?.id, colaboradorId, temFluxo: fluxoOk,
+  });
+  const semFluxo = usaPadrao && aprovadorPadrao === null;
   const set = (id, valor) => setForm((p) => ({ ...p, [id]: valor }));
   const toggleTipo = (opt) => setForm((p) => {
     const arr = Array.isArray(p.tipos) ? p.tipos : [];
@@ -99,7 +120,7 @@ export default function FormAjudaCusto() {
     } catch (err) {
       console.error(err);
       if (err.message === 'SEM_FLUXO') {
-        alert('O administrador ainda não configurou o fluxo de aprovação para você. Solicite a configuração ao DP.');
+        alert('Não encontramos quem aprova a sua Ajuda de Custo. Fale com o DP.');
       } else {
         alert(err.message || 'Erro ao enviar a requisição. Tente novamente.');
       }
@@ -157,8 +178,8 @@ export default function FormAjudaCusto() {
         <div className="table-header">
           <div className="table-header-title"><Wallet size={18} /> Ajuda de Custo</div>
           {semFluxo && (
-            <span className="badge inativo" title="Fluxo de aprovação não configurado">
-              <AlertTriangle size={13} /> Fluxo não configurado
+            <span className="badge inativo" title="Sem aprovador para esta requisição">
+              <AlertTriangle size={13} /> Sem aprovador
             </span>
           )}
         </div>
@@ -182,8 +203,11 @@ export default function FormAjudaCusto() {
             <label className="form-label">Colaborador <span className="required">*</span></label>
             {loadingEquipe ? <div>Carregando...</div> : (
               <select className="form-select" value={colaboradorId} onChange={(e) => setColaboradorId(e.target.value)}>
-                <option value="">Selecione o colaborador...</option>
-                {equipe.map((c) => (
+                {!soEu && <option value="">Selecione o colaborador...</option>}
+                {user?.id && (
+                  <option value={user.id}>{user.nome} (eu) — {user.funcao || 'Sem função'}</option>
+                )}
+                {outros.map((c) => (
                   <option key={c.id} value={c.id}>{c.nome} — {c.funcao || 'Sem função'}</option>
                 ))}
               </select>
@@ -217,9 +241,14 @@ export default function FormAjudaCusto() {
             </span>
           </div>
 
+          {usaPadrao && aprovadorPadrao && (
+            <div className="sol-card-resumo" style={{ marginBottom: 'var(--space-md)' }}>
+              <UserCheck size={14} /> Quem aprova: {aprovadorPadrao.nome}, seu gestor direto.
+            </div>
+          )}
           {semFluxo && (
             <div className="sol-card-resumo tom-reprovada" style={{ marginBottom: 'var(--space-md)' }}>
-              O administrador ainda não configurou o fluxo de aprovação para você. Solicite a configuração ao DP.
+              Não encontramos o seu gestor no cadastro para aprovar a Ajuda de Custo. Fale com o DP.
             </div>
           )}
           <button className="btn btn-primary" type="submit" disabled={submitting || semFluxo} style={{ width: '100%' }}>

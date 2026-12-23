@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Check, ArrowRight } from 'lucide-react';
-import { REQUISICOES } from '../../../config/requisicoes';
+import { useAuth } from '../../../contexts/AuthContext';
+import { requisicoesDoUsuario } from '../../../config/requisicoes';
 import '../Gestor.css';
 import './Requisicoes.css';
 
 export default function RequisicoesHub() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const [sucesso, setSucesso] = useState(location.state?.sucesso || '');
 
   // Limpa o state da navegação para a mensagem não reaparecer ao voltar/atualizar,
@@ -36,7 +38,7 @@ export default function RequisicoesHub() {
       )}
 
       <div className="requisicoes-grid">
-        {REQUISICOES.map((r) => {
+        {requisicoesDoUsuario(user?.perfil).map((r) => {
           const Icon = r.icon;
           return (
             <button key={r.slug} type="button" className="requisicao-card"

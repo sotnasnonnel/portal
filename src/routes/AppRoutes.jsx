@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { lazyPagina } from '../utils/lazyPagina';
 import { useAuth } from '../contexts/AuthContext';
 import Layout from '../components/Layout/Layout';
@@ -14,6 +14,7 @@ import AdministrativoShell from '../modules/administrativo/app/components/AppShe
 import { podeAcessarAdm } from '../config/administrativo';
 import { podeConsultarOrganograma } from '../config/organograma';
 import { podeAjustarValores } from '../config/valores';
+import { podeAbrirRequisicao } from '../config/requisicoes';
 import ProgramasShell from '../modules/programas/app/components/AppShell';
 import { podeAcessarProgramas } from '../config/programas';
 import EstoqueShell from '../modules/estoque/app/components/AppShell';
@@ -300,6 +301,16 @@ export function ModuleRoute({ module, children }) {
 function AdmEmBreveRoute({ children }) {
   const { user } = useAuth();
   if (!podeAcessarAdm(user)) return <Navigate to="/home" replace />;
+  return children;
+}
+
+// Requisições DP: o hub e o Acompanhar são de todo logado (a Ajuda de Custo é
+// aberta a todos desde 23/12/2026); cada tipo de requisição tem o seu gate em
+// config/requisicoes.js. Gate de tela — quem protege é a RLS e a cadeia do banco.
+function RequisicaoRoute({ children }) {
+  const { user } = useAuth();
+  const { tipo } = useParams();
+  if (!podeAbrirRequisicao(user?.perfil, tipo)) return <Navigate to="/gestor/solicitacoes/nova" replace />;
   return children;
 }
 
@@ -952,46 +963,32 @@ export default function AppRoutes() {
             />
             <Route
               path="/gestor/solicitacoes"
-              element={
-                <ModuleRoute module="dp">
-                  <Navigate to="/gestor/solicitacoes/nova" replace />
-                </ModuleRoute>
-              }
+              element={<Navigate to="/gestor/solicitacoes/nova" replace />}
             />
             <Route
               path="/gestor/solicitacoes/nova"
               element={
-                <ModuleRoute module="dp">
-                  <ProtectedRoute allowedRoles={['gestor', 'coordenador', 'rh']}>
-                    <LazyPage>
-                      <RequisicoesHub />
-                    </LazyPage>
-                  </ProtectedRoute>
-                </ModuleRoute>
+                <LazyPage>
+                  <RequisicoesHub />
+                </LazyPage>
               }
             />
             <Route
               path="/gestor/solicitacoes/nova/:tipo"
               element={
-                <ModuleRoute module="dp">
-                  <ProtectedRoute allowedRoles={['gestor', 'coordenador', 'rh']}>
-                    <LazyPage>
-                      <NovaRequisicao />
-                    </LazyPage>
-                  </ProtectedRoute>
-                </ModuleRoute>
+                <RequisicaoRoute>
+                  <LazyPage>
+                    <NovaRequisicao />
+                  </LazyPage>
+                </RequisicaoRoute>
               }
             />
             <Route
               path="/gestor/solicitacoes/acompanhar"
               element={
-                <ModuleRoute module="dp">
-                  <ProtectedRoute allowedRoles={['gestor', 'coordenador', 'rh']}>
-                    <LazyPage>
-                      <AcompanharRequisicoes />
-                    </LazyPage>
-                  </ProtectedRoute>
-                </ModuleRoute>
+                <LazyPage>
+                  <AcompanharRequisicoes />
+                </LazyPage>
               }
             />
 

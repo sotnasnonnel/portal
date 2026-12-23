@@ -3,7 +3,10 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../services/supabase';
 import { getEquipeIds } from '../../../services/equipe';
 import { notificarAprovadorSolic } from '../../../services/notificarAprovadorSolic';
-import { buscarFluxoGeral, buscarFluxoPorTipo, montarEtapasDeConfig } from '../../../config/aprovacao';
+import {
+  buscarFluxoGeral, buscarFluxoPorTipo, montarEtapasDeConfig,
+  buscarAprovadorPadraoAjudaCusto, usaAprovadorPadraoAjudaCusto,
+} from '../../../config/aprovacao';
 import { aprovadoresGenteCultura, registrarAuditoria, PapelNaoAtribuidoError } from '../../../services/alcadas';
 
 /**
@@ -52,9 +55,18 @@ export function useRequisicaoForm() {
   const refetchFluxo = useCallback(() => setBump((b) => b + 1), []);
 
   // Resolve a cadeia do tipo: ids ordenados + nomes (snapshot do papel).
-  const resolverCadeia = useCallback(async (tipo) => {
+  // Ajuda de Custo para si mesmo ou sem fluxo: o superior direto, a mesma regra
+  // de app_private.rh_calcular_cadeia (supabase_migration_ajuda_custo_para_todos.sql).
+  const resolverCadeia = useCallback(async (tipo, colaboradorId = null) => {
     const { fluxo, erro } = await buscarFluxoPorTipo(supabase, user.id, tipo);
     if (erro) throw new Error('Erro ao consultar o fluxo de aprovação. Tente novamente.');
+    if (tipo === 'ajuda_custo'
+        && usaAprovadorPadraoAjudaCusto({ solicitanteId: user.id, colaboradorId, temFluxo: !!fluxo })) {
+      const { aprovador, erro: eAp } = await buscarAprovadorPadraoAjudaCusto(supabase);
+      if (eAp) throw new Error('Erro ao consultar quem aprova a requisição. Tente novamente.');
+      if (!aprovador) throw new Error('SEM_FLUXO');
+      return { ids: [aprovador.id], nomePorId: { [aprovador.id]: aprovador.nome } };
+    }
     if (!fluxo) throw new Error('SEM_FLUXO');
     const ids = (Array.isArray(fluxo.aprovadores) ? fluxo.aprovadores : [])
       .map((x) => (x || '').trim()).filter(Boolean);
@@ -123,7 +135,7 @@ export function useRequisicaoForm() {
 
   const criarComFluxo = useCallback(async (tipo, iniciativa, dadosSolicitacao, alcadaCtx = {}) => {
     // O fluxo é o geral do gestor; tipo/iniciativa seguem só no registro da solicitação.
-    const base = await resolverCadeia(tipo);
+    const base = await resolverCadeia(tipo, dadosSolicitacao.colaborador_id || null);
     const { ids, nomePorId, alcada } = await aplicarAlcadaGC(base, {
       tipo,
       alvoId: dadosSolicitacao.colaborador_id || null,
@@ -156,7 +168,7 @@ export function useRequisicaoForm() {
     tipo, justificativa, tabela, detalhe, colaboradorId = null, cadeia = null,
     funcaoAlvo = null, foraDoQuadro = false, origemSolicitacaoId = null,
   }) => {
-    const base = cadeia || await resolverCadeia(tipo);
+    const base = cadeia || await resolverCadeia(tipo, colaboradorId);
     const { ids, nomePorId, alcada } = await aplicarAlcadaGC(base, {
       tipo,
       alvoId: colaboradorId,
@@ -273,7 +285,7 @@ export function useRequisicaoForm() {
 
     // 1) reconstrói a cadeia (fluxo configurado + alçada §5) para o conteúdo
     // novo. A alçada sai do formulário (funcaoAlvo), não do banco.
-    const base = await resolverCadeia(tipo);
+    const base = await resolverCadeia(tipo, colaboradorId);
     const { ids, nomePorId, alcada } = await aplicarAlcadaGC(base, {
       tipo, alvoId: colaboradorId, funcaoAlvo: funcaoAlvo ?? funcaoDaEquipe(colaboradorId), foraDoQuadro,
     });

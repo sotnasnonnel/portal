@@ -20,6 +20,8 @@ import {
 import { podeConsultarOrganograma } from '../../config/organograma';
 import { podeAjustarValores } from '../../config/valores';
 
+const ROTA_PEDIR_AJUDA_CUSTO = '/gestor/solicitacoes/nova/ajuda-custo';
+
 // Navegação da sidebar de Gestão de Pessoas, na mesma divisão dos outros
 // módulos (padrão do Financeiro): grupos colapsáveis + seções simples.
 // Fica fora do Sidebar.jsx para não quebrar o fast refresh.
@@ -286,6 +288,8 @@ export function navSections({ perfil, user, pendencias = 0, requisicoes = 0, are
         items: [
           { label: 'Requisições', Icon: FileText, href: '/admin/solicitacoes', badge: requisicoes },
           { label: 'Fluxos de Aprovação', Icon: Workflow, href: '/admin/fluxos' },
+          // A Ajuda de Custo é aberta a todos (config/requisicoes.js).
+          { label: 'Pedir Ajuda de Custo', Icon: PlusCircle, href: ROTA_PEDIR_AJUDA_CUSTO },
         ],
       },
     );
@@ -337,6 +341,18 @@ export function navSections({ perfil, user, pendencias = 0, requisicoes = 0, are
       label: 'Menu',
       key: 'menu',
       items: [{ label: 'Minha Ausência', Icon: CalendarDays, href: '/usuario', locked: true }],
+    });
+    // Sem perfil de requisição, só a Ajuda de Custo, aberta a todos desde
+    // 23/12/2026 (config/requisicoes.js).
+    secoes.push({
+      label: 'Requisições',
+      group: true,
+      key: 'requisicoes',
+      Icon: FileText,
+      items: [
+        { label: 'Ajuda de Custo', Icon: PlusCircle, href: ROTA_PEDIR_AJUDA_CUSTO },
+        { label: 'Acompanhar', Icon: ClipboardCheck, href: '/gestor/solicitacoes/acompanhar', badge: requisicoes },
+      ],
     });
   }
 
