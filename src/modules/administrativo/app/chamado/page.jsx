@@ -42,6 +42,7 @@ import EtapasDoProcesso from './EtapasDoProcesso';
 import ConsultaEstoque from '../../../estoque/app/components/ConsultaEstoque';
 import { listarPosicao, listarPessoasEstoque, movimentosDoChamado } from '../../../estoque/lib/estoque';
 import { formatarDataHora } from '../../../../utils/formatters';
+import AvisoMultaTroca from '../components/AvisoMultaTroca';
 
 // Satisfação de 1 a 5 estrelas. Até 3 exige comentário — é onde mora a
 // informação útil de uma pesquisa; o banco também barra.
@@ -769,6 +770,12 @@ export default function ChamadoAdm() {
                 <button type="button" className="adm-link adm-ch-ver-mais" onClick={() => setVerTodosCampos(true)}>
                   Ver mais {campos.length - qtdCampos} {campos.length - qtdCampos === 1 ? 'dado' : 'dados'}
                 </button>
+              )}
+
+              {/* Encerrado, a conta "se devolver hoje" já não diz nada. */}
+              {!encerrado && (
+                <AvisoMultaTroca classe={chamado.classe} servico={chamado.servico}
+                  numeroSerie={chamado.campos?.numero_serie} />
               )}
 
               {/* Itens do pedido: bloco próprio porque `campos.itens` é um array de

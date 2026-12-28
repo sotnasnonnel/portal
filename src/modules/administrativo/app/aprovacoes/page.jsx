@@ -10,6 +10,7 @@ import { contextoDoChamado } from '../../lib/rotulos';
 import { listarAprovacoesPendentes, decidirChamado } from '../../lib/chamados';
 import { formatarDataHora } from '../../../../utils/formatters';
 import { CabecalhoPagina, Vazio, Carregando } from '../components/ui';
+import AvisoMultaTroca from '../components/AvisoMultaTroca';
 
 const dataHora = (iso) => formatarDataHora(iso, '—');
 
@@ -177,6 +178,8 @@ export default function AprovacoesAdm() {
                       ))}
                     </dl>
                   )}
+
+                  <AvisoMultaTroca classe={c.classe} servico={c.servico} numeroSerie={c.campos?.numero_serie} />
 
                   {/* Em nova aba: o que já foi escrito na observação não pode se
                       perder só porque a pessoa quis ver um anexo antes de decidir. */}

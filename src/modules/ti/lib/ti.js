@@ -53,6 +53,18 @@ function erroDeGravacao(error) {
   return `Não foi possível salvar: ${error.message}`;
 }
 
+/**
+ * Ativo pelo número de série (único, gravado em maiúsculas), para a multa no
+ * chamado de troca. A RLS decide: null para quem não enxerga o equipamento.
+ */
+export async function buscarAtivoPorSerie(serie) {
+  const { data, error } = await supabase.from('ti_ativos')
+    .select('fornecedor, valor_mensal, inicio_contrato, vencimento_contrato, data_devolucao')
+    .eq('numero_serie', serie.trim().toUpperCase()).maybeSingle();
+  if (error) throw new Error(`Não foi possível consultar a multa: ${error.message}`);
+  return data;
+}
+
 export async function salvarAtivo(id, valores) {
   const tabela = supabase.from('ti_ativos');
   const consulta = id ? tabela.update(valores).eq('id', id) : tabela.insert(valores);

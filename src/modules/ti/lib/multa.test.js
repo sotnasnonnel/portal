@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  mesesRestantes, multaDevolucao, somarMeses, vencimentoEfetivo,
+  mesesRestantes, multaDevolucao, multaDoAtivo, somarMeses, vencimentoEfetivo,
 } from './multa.js';
 
 test('meses restantes: exemplo da regra (31/12/2026 até 28/06/2028 = 18)', () => {
@@ -50,4 +50,12 @@ test('início manda no vencimento; sem mensalidade ou data, sem multa', () => {
   assert.equal(multaDevolucao({ vencimento_contrato: '2028-06-28' }, '2026-12-31'), null);
   assert.equal(multaDevolucao({ valor_mensal: 100 }, '2026-12-31'), null);
   assert.equal(multaDevolucao({ valor_mensal: 100, vencimento_contrato: '2028-06-28' }), null);
+});
+
+test('multa do ativo: hoje se ainda está em uso, na devolução se já voltou, nunca no próprio', () => {
+  const a = { fornecedor: 'Selbet', valor_mensal: '209.80', vencimento_contrato: '2028-06-28' };
+  assert.equal(multaDoAtivo(a, '2026-12-31').valor, 472.05);
+  assert.equal(multaDoAtivo({ ...a, data_devolucao: '2026-12-31' }, '2027-06-01').valor, 472.05);
+  assert.equal(multaDoAtivo({ ...a, fornecedor: 'Próprio' }, '2026-12-31'), null);
+  assert.equal(multaDoAtivo(null), null);
 });

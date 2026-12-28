@@ -8,7 +8,7 @@
 // O prazo é de 24 meses contados do início (a entrega do equipamento). O
 // vencimento vem do início + 24 meses; sem início, vale o vencimento gravado.
 // Arredonda só no fim, como a tabela da Selbet (26,225 × 19 = 498,28).
-import { num } from './regras.js';
+import { num, todayISO } from './regras.js';
 
 export const PRAZO_MESES = 24;
 export const TAXA_MESES = 3;
@@ -64,4 +64,9 @@ export function multaDevolucao(a, devolucao = a?.data_devolucao) {
     valor: Math.round(porMes * meses * 100) / 100,
     estimado: !partes(a?.inicio_contrato),
   };
+}
+
+/** Já devolvido: multa na data da devolução. Ainda com alguém: se devolver hoje. Próprio não tem. */
+export function multaDoAtivo(a, hoje = todayISO()) {
+  return !a || a.fornecedor === 'Próprio' ? null : multaDevolucao(a, a.data_devolucao || hoje);
 }

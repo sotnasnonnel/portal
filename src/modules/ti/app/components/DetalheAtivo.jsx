@@ -8,9 +8,9 @@ import {
   enviarAnexo, excluirAtivo, removerAnexos, salvarAtivo, urlDoAnexo,
 } from '../../lib/ti';
 import {
-  emailChave, ehEmail, linkTrocaEquipamento, todayISO,
+  emailChave, ehEmail, linkTrocaEquipamento,
 } from '../../lib/regras';
-import { multaDevolucao } from '../../lib/multa';
+import { multaDoAtivo } from '../../lib/multa';
 import CascaDrawer from './CascaDrawer';
 import Confirmar from './Confirmar';
 import { Pill } from './Pecas';
@@ -58,8 +58,7 @@ export default function DetalheAtivo({ id }) {
     .filter((t) => (t.ativos || []).some((x) => x.id === a.id))
     .sort((x, y) => String(y.data_termo).localeCompare(String(x.data_termo)));
   const anexos = a.anexos || [];
-  // Devolvido: multa na data da devolução. Ainda com alguém: simulação para hoje.
-  const multa = a.fornecedor === 'Próprio' ? null : multaDevolucao(a, a.data_devolucao || todayISO());
+  const multa = multaDoAtivo(a);
 
   const excluir = async () => {
     try {
@@ -209,7 +208,7 @@ export default function DetalheAtivo({ id }) {
         </section>
       ))}
 
-      {podeEscrever && multa && (
+      {multa && (
         <section className="ti-card" aria-label="Multa por devolução antecipada">
           <div className="ti-card-h"><h3>Multa por devolução antecipada</h3></div>
           <dl className="ti-dl">
@@ -234,7 +233,7 @@ export default function DetalheAtivo({ id }) {
               <dd>{money(multa.mensal)} × 3 ÷ 24 × {multa.meses} {multa.meses === 1 ? 'mês' : 'meses'}</dd>
             </div>
           </dl>
-          {multa.estimado && (
+          {podeEscrever && multa.estimado && (
             <p className="ti-hint">Sem o início do prazo, a conta usa o vencimento gravado. Preencha o início (entrega) em Editar para o prazo de 24 meses.</p>
           )}
         </section>

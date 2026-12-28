@@ -23,6 +23,7 @@ import ErroCampo from './ErroCampo';
 import { formDoServico } from './formularios';
 import { usaDescricao, usaAnexo, documentosDoServico, detalhesLiberados } from './formularios/schemas';
 import CampoAnexo from './CampoAnexo';
+import AvisoMultaTroca from '../components/AvisoMultaTroca';
 import {
   PARA_MIM, PARA_OUTRA, perguntaParaQuem, colaboradorDoChamado, validarParaQuem,
 } from '../../lib/paraQuem';
@@ -583,6 +584,7 @@ export default function NovoChamadoAdm() {
               classe={classe} servico={servico}
               opcoesCc={opcoesCc} erros={errosCampo} />
           )}
+          <AvisoMultaTroca classe={classe} servico={servico} numeroSerie={extras.numero_serie} />
 
           {/* Depois dos campos do serviço, nunca no lugar deles: o que o time do
               Adm cadastra é um acréscimo àquele formulário, não um substituto. */}
