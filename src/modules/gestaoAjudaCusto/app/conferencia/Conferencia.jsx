@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ClipboardCheck, Users, Wallet, AlertTriangle, Send, CheckCircle2, Clock, Search, X, ChevronDown, ChevronRight,
-  Pencil, History, Gavel, PlusCircle, Trash2,
+  Pencil, History, Gavel, PlusCircle, Trash2, UserCog,
 } from 'lucide-react';
 import {
   ROTA_GESTAO_AJUDA_CUSTO, STATUS_LANCAMENTO, EMPRESAS, MIN_JUSTIFICATIVA,
-  rotuloMes, rotuloEmpresa, formatarMoeda, agruparPorGestor, podeAjustar, somaValores,
+  rotuloMes, rotuloEmpresa, formatarMoeda, agruparPorGestor, podeAjustar, podeTrocarGestor, somaValores,
 } from '../../../../config/gestaoAjudaCusto';
 import {
-  listarLancamentos, listarAjustes, ajustarValor, criarAvulso, validarEEncaminhar, decidirExcecao, listarConcessoes,
-  excluirLancamento, buscarColaboradores, buscarGestores, superiorDe,
+  listarLancamentos, listarAjustes, ajustarValor, ajustarItens, criarAvulso, validarEEncaminhar, decidirExcecao, listarConcessoes,
+  excluirLancamento, buscarColaboradores, buscarGestores, superiorDe, trocarGestor,
 } from '../../lib/dados';
 import { useAjudaCusto } from '../components/contexto';
 import {
@@ -47,6 +47,14 @@ const dataHora = (v) => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 's
 const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const chaveGrupo = (g) => g.gestorId || 'sem-gestor';
 const numReq = (l) => l.concessao?.numero_requisicao;
+/** 1ª competência proporcional e avulso não têm a quebra por item. */
+const semQuebraPorItem = (l) => l.alimentacao == null && l.mobilidade == null && l.moradia == null && l.complemento == null;
+const ITENS = [
+  { campo: 'alimentacao', rotulo: 'Alimentação' },
+  { campo: 'mobilidade', rotulo: 'Mobilidade' },
+  { campo: 'moradia', rotulo: 'Moradia' },
+];
+const paraCampo = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 /** Item que ainda não foi para lote pode ser excluído (o banco confere de novo). */
 const podeExcluir = (l) => !l.lote_id && !['em_lote', 'importado', 'provisionado'].includes(l.status);
 
@@ -234,6 +242,7 @@ export default function Conferencia() {
           onAjustar={(item) => setDialogo({ tipo: 'ajustar', item })}
           onHistorico={(item) => setDialogo({ tipo: 'historico', item })}
           onExcecao={(item) => setDialogo({ tipo: 'excecao', item })}
+          onTrocarGestor={(item) => setDialogo({ tipo: 'gestor', item })}
           onExcluir={(item) => setDialogo({ tipo: 'excluir', item })} />
       ))}
 
@@ -246,6 +255,9 @@ export default function Conferencia() {
       {dialogo?.tipo === 'historico' && <DialogoHistorico item={dialogo.item} onFechar={() => setDialogo(null)} />}
       {dialogo?.tipo === 'excecao' && (
         <DialogoExcecao item={dialogo.item} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
+      )}
+      {dialogo?.tipo === 'gestor' && (
+        <DialogoGestor item={dialogo.item} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
       )}
       {dialogo?.tipo === 'excluir' && (
         <DialogoExcluir item={dialogo.item} onFechar={() => setDialogo(null)} onFeito={aposGravar} />
@@ -262,7 +274,7 @@ export default function Conferencia() {
 // ---------------------------------------------------------------------------
 
 function GrupoGestor({
-  grupo: g, aberta, recolhido, onAlternar, onEncaminhar, onAjustar, onHistorico, onExcecao, onExcluir,
+  grupo: g, aberta, recolhido, onAlternar, onEncaminhar, onAjustar, onHistorico, onExcecao, onTrocarGestor, onExcluir,
 }) {
   const podeEncaminhar = aberta && g.pendentesDp > 0 && g.semColigada === 0 && Boolean(g.gestorId);
   let motivoBloqueio;
@@ -304,7 +316,7 @@ function GrupoGestor({
             </Aviso>
           )}
           {!g.gestorId && g.pendentesDp > 0 && (
-            <Aviso tipo="alerta">Estes itens não têm gestor na requisição, então não há quem aprove. Verifique a requisição de origem.</Aviso>
+            <Aviso tipo="alerta">Estes itens não têm gestor, então não há quem aprove. Use “Trocar gestor” na linha de cada pessoa.</Aviso>
           )}
           {g.excecoesPendentes > 0 && (
             <Aviso tipo="info">{g.excecoesPendentes} pedido(s) fora do prazo aguardando a decisão de exceção do DP.</Aviso>
@@ -329,7 +341,7 @@ function GrupoGestor({
                 {g.visiveis.map((l) => (
                   <LinhaLancamento key={l.id} l={l} aberta={aberta}
                     onAjustar={() => onAjustar(l)} onHistorico={() => onHistorico(l)} onExcecao={() => onExcecao(l)}
-                    onExcluir={() => onExcluir(l)} />
+                    onTrocarGestor={() => onTrocarGestor(l)} onExcluir={() => onExcluir(l)} />
                 ))}
               </tbody>
             </table>
@@ -340,11 +352,10 @@ function GrupoGestor({
   );
 }
 
-function LinhaLancamento({ l, aberta, onAjustar, onHistorico, onExcecao, onExcluir }) {
+function LinhaLancamento({ l, aberta, onAjustar, onHistorico, onExcecao, onTrocarGestor, onExcluir }) {
   const alterado = Number(l.valor) !== Number(l.valor_original);
   const excecaoPendente = l.fora_prazo && l.excecao_status === 'pendente' && l.status !== 'cancelado';
-  // 1ª competência com valor proporcional não tem a quebra por item.
-  const semQuebra = l.alimentacao == null && l.mobilidade == null && l.moradia == null && l.complemento == null;
+  const semQuebra = semQuebraPorItem(l);
 
   return (
     <tr className={l.status === 'divergencia' ? 'pj-linha-divergente' : ''}>
@@ -391,7 +402,12 @@ function LinhaLancamento({ l, aberta, onAjustar, onHistorico, onExcecao, onExclu
       <td>
         <div className="pj-acoes-linha">
           {aberta && podeAjustar(l) && (
-            <button type="button" className="btn-icon" title="Ajustar valor" onClick={onAjustar}><Pencil size={16} /></button>
+            <button type="button" className="btn-icon" title="Editar valores" onClick={onAjustar}><Pencil size={16} /></button>
+          )}
+          {aberta && podeTrocarGestor(l) && (
+            <button type="button" className="btn-icon" title="Trocar gestor" aria-label="Trocar gestor" onClick={onTrocarGestor}>
+              <UserCog size={16} />
+            </button>
           )}
           {aberta && excecaoPendente && (
             <button type="button" className="btn-icon" title="Decidir exceção" onClick={onExcecao}><Gavel size={16} /></button>
@@ -467,13 +483,22 @@ function DialogoEncaminhar({ mes, grupo, onFechar, onFeito }) {
 
 function DialogoAjustar({ item, onFechar, onFeito }) {
   const { ocupado, erro, enviar } = useEnvio(onFeito);
+  const porItem = !semQuebraPorItem(item);
   const [valorTxt, setValorTxt] = useState('');
+  const [itensTxt, setItensTxt] = useState(() => Object.fromEntries(ITENS.map(({ campo }) => [campo, paraCampo(item[campo])])));
   const [justificativa, setJustificativa] = useState('');
   const [documento, setDocumento] = useState('');
   const [tentou, setTentou] = useState(false);
 
-  const valor = lerMoeda(valorTxt);
-  const erroValor = Number.isNaN(valor) ? 'Informe um valor válido, como 1.234,56.'
+  const itens = Object.fromEntries(ITENS.map(({ campo }) => [campo, lerMoeda(itensTxt[campo])]));
+  const erroItem = (campo) => (itens[campo] >= 0 ? '' : 'Informe zero ou um valor positivo, como 1.234,56.');
+  const itensInvalidos = ITENS.some(({ campo }) => erroItem(campo));
+  const itensIguais = ITENS.every(({ campo }) => itens[campo] === Number(item[campo] || 0));
+
+  const valor = porItem
+    ? Math.round((itens.alimentacao + itens.mobilidade + itens.moradia + Number(item.complemento || 0)) * 100) / 100
+    : lerMoeda(valorTxt);
+  const erroValor = porItem ? '' : Number.isNaN(valor) ? 'Informe um valor válido, como 1.234,56.'
     : valor < 0 ? 'O valor não pode ser negativo. Para descontar, use um lançamento avulso de ajuste.'
       : valor === Number(item.valor) ? 'O valor é igual ao atual.' : '';
   const erroJust = justificativa.trim().length < MIN_JUSTIFICATIVA ? `Mínimo de ${MIN_JUSTIFICATIVA} caracteres.` : '';
@@ -481,13 +506,14 @@ function DialogoAjustar({ item, onFechar, onFeito }) {
 
   const salvar = () => {
     setTentou(true);
-    if (erroValor || erroJust) return;
-    enviar(() => ajustarValor({ id: item.id, valor, justificativa: justificativa.trim(), documento: documento.trim() }),
+    if (erroValor || erroJust || (porItem && (itensInvalidos || itensIguais))) return;
+    const comum = { id: item.id, justificativa: justificativa.trim(), documento: documento.trim() };
+    enviar(() => (porItem ? ajustarItens({ ...comum, ...itens }) : ajustarValor({ ...comum, valor })),
       `Valor de ${item.colaborador_nome} ajustado para ${formatarMoeda(valor)}.`);
   };
 
   return (
-    <Modal titulo="Ajustar valor" subtitulo={item.colaborador_nome} onFechar={onFechar} bloqueado={ocupado}
+    <Modal titulo="Editar valores" subtitulo={item.colaborador_nome} onFechar={onFechar} bloqueado={ocupado}
       rodape={(
         <>
           <button type="button" className="btn btn-ghost" onClick={onFechar} disabled={ocupado}>Cancelar</button>
@@ -511,14 +537,29 @@ function DialogoAjustar({ item, onFechar, onFeito }) {
         <Aviso tipo="info"><b>O gestor apontou:</b> {item.divergencia_motivo}</Aviso>
       )}
       <div className="pj-form-grid">
-        <Campo rotulo="Novo valor (R$)" obrigatorio erro={tentou || valorTxt ? erroValor : ''} dica="Ex.: 1.234,56">
-          <input className="form-input" inputMode="decimal" value={valorTxt} autoFocus
-            onChange={(e) => setValorTxt(e.target.value)} placeholder="0,00" />
-        </Campo>
+        {porItem ? ITENS.map(({ campo, rotulo }) => (
+          <Campo key={campo} rotulo={`${rotulo} (R$)`} obrigatorio erro={erroItem(campo)}>
+            <input className="form-input" inputMode="decimal" value={itensTxt[campo]} autoFocus={campo === 'alimentacao'}
+              onChange={(e) => setItensTxt((t) => ({ ...t, [campo]: e.target.value }))} placeholder="0,00" />
+          </Campo>
+        )) : (
+          <Campo rotulo="Novo valor (R$)" obrigatorio erro={tentou || valorTxt ? erroValor : ''} dica="Ex.: 1.234,56">
+            <input className="form-input" inputMode="decimal" value={valorTxt} autoFocus
+              onChange={(e) => setValorTxt(e.target.value)} placeholder="0,00" />
+          </Campo>
+        )}
         <Campo rotulo="Documento ou requisição de suporte" dica="Opcional. Ex.: nº da requisição, nome do arquivo.">
           <input className="form-input" value={documento} onChange={(e) => setDocumento(e.target.value)} />
         </Campo>
       </div>
+      {porItem && (
+        <p>
+          Novo total: <b>{itensInvalidos ? '—' : formatarMoeda(valor)}</b>
+          {Number(item.complemento) > 0 && ` (com ${formatarMoeda(item.complemento)} de compl. salário / adic. 25%)`}.
+          {' '}Vale só para {rotuloMes(item.competencia)}: a concessão não muda.
+        </p>
+      )}
+      {porItem && tentou && itensIguais && <Aviso tipo="erro">Nenhum valor foi alterado.</Aviso>}
       <Campo rotulo="Justificativa" obrigatorio erro={tentou ? erroJust : ''} largura="largo"
         dica="Fica registrada no histórico do item e na auditoria.">
         <textarea className="form-input" rows={3} value={justificativa} onChange={(e) => setJustificativa(e.target.value)} />
@@ -562,7 +603,7 @@ function DialogoHistorico({ item, onFechar }) {
           {estado.lista.map((a) => (
             <li key={a.id}>
               <div className="ac-historico-topo">
-                <b>{formatarMoeda(a.valor_anterior)} → {formatarMoeda(a.valor_novo)}</b>
+                <b>{ITENS.find((i) => i.campo === a.campo)?.rotulo || 'Total'}: {formatarMoeda(a.valor_anterior)} → {formatarMoeda(a.valor_novo)}</b>
                 <span className="ac-mini">{dataHora(a.criado_em)} · {a.usuario_nome} · versão {a.versao}</span>
               </div>
               <div>{a.justificativa}</div>
@@ -719,6 +760,64 @@ function BuscaPessoa({ buscar, valor, onEscolher, placeholder, desabilitado }) {
         </ul>
       )}
     </div>
+  );
+}
+
+function DialogoGestor({ item, onFechar, onFeito }) {
+  const { ocupado, erro, enviar } = useEnvio(onFeito);
+  const [superior, setSuperior] = useState(null);
+  const [gestor, setGestor] = useState(null);
+  const [tentou, setTentou] = useState(false);
+
+  // O cadastro pode já ter o gestor certo e só o item estar com o antigo: sugere o do cadastro.
+  useEffect(() => {
+    let vivo = true;
+    superiorDe(item.colaborador_id).then((s) => {
+      if (!vivo || !s) return;
+      setSuperior(s);
+      if (s.id !== item.gestor_id && ['gestor', 'coordenador', 'admin'].includes(s.perfil)) setGestor((g) => g ?? s);
+    }, () => { /* sem sugestão: o DP busca o gestor */ });
+    return () => { vivo = false; };
+  }, [item.colaborador_id, item.gestor_id]);
+
+  let erroGestor = '';
+  if (!gestor) erroGestor = 'Escolha o gestor.';
+  else if (gestor.id === item.gestor_id && gestor.id === superior?.id) erroGestor = 'Esta pessoa já é a gestora atual.';
+
+  const salvar = () => {
+    setTentou(true);
+    if (erroGestor) return;
+    enviar(() => trocarGestor(item.colaborador_id, gestor.id), `Gestor de ${item.colaborador_nome} trocado para ${gestor.nome}.`);
+  };
+
+  return (
+    <Modal titulo="Trocar gestor" subtitulo={item.colaborador_nome} onFechar={onFechar} bloqueado={ocupado}
+      rodape={(
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onFechar} disabled={ocupado}>Cancelar</button>
+          <button type="button" className="btn btn-primary" onClick={salvar} disabled={ocupado}>
+            {ocupado ? 'Salvando…' : 'Trocar gestor'}
+          </button>
+        </>
+      )}>
+      <div className="pj-pares">
+        <div className="pj-par"><small>Gestor nesta conferência</small><b>{item.gestor_nome}</b></div>
+        <div className="pj-par"><small>Gestor no cadastro</small><b>{superior?.nome || '—'}</b></div>
+      </div>
+      <Aviso tipo="info">
+        É a mesma troca de Gestão de Pessoas: muda o cadastro e vale para todo o portal, inclusive as próximas aprovações.
+        Aqui, muda os itens abertos desta pessoa; os aprovados e os que já estão em lote ficam como estão.
+      </Aviso>
+      {item.status === 'aguardando_gestor' && (
+        <Aviso tipo="alerta">Este item já está com o gestor atual. Ele volta para a conferência do DP, para você encaminhar ao novo gestor.</Aviso>
+      )}
+      <Campo rotulo="Novo gestor" obrigatorio largura="largo" erro={tentou ? erroGestor : ''}
+        dica={gestor ? '' : 'Gestores, coordenadores e admins com cadastro no portal.'}>
+        <BuscaPessoa buscar={buscarGestores} valor={gestor} onEscolher={setGestor} desabilitado={ocupado}
+          placeholder="Digite o nome ou e-mail do gestor" />
+      </Campo>
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+    </Modal>
   );
 }
 

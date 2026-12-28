@@ -163,6 +163,9 @@ export function datasDosAlertas(dataLimite, dias = []) {
 /** O DP ainda pode mexer no valor? */
 export const podeAjustar = (l) => !l.lote_id && ['pendente_dp', 'aguardando_gestor', 'divergencia', 'aprovado'].includes(l.status);
 
+/** O gestor do item ainda pode mudar? Aprovado e em lote ficam com quem decidiu (ac_aplicar_gestor). */
+export const podeTrocarGestor = (l) => !l.lote_id && ['pendente_dp', 'aguardando_gestor', 'divergencia'].includes(l.status);
+
 /** Pronto para entrar num lote? */
 export function elegivelParaLote(l) {
   if (l.status !== 'aprovado' || l.lote_id) return false;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agruparPorGestor, bloqueioDoLote, datasDosAlertas, diasAtePrazo, elegivelParaLote, mesSeguinte,
-  podeAcessarGestaoAjudaCusto, ehDpAjudaCusto, podeAjustar, rotuloMes,
+  podeAcessarGestaoAjudaCusto, ehDpAjudaCusto, podeAjustar, podeTrocarGestor, rotuloMes,
 } from './gestaoAjudaCusto';
 
 const aprovado = { status: 'aprovado', lote_id: null, fora_prazo: false, empresa: 'PHD ENGENHARIA' };
@@ -29,6 +29,8 @@ describe('Gestão de Ajuda de Custo: regras do lote', () => {
   it('DP não ajusta item que já está em lote', () => {
     expect(podeAjustar({ status: 'aprovado', lote_id: null })).toBe(true);
     expect(podeAjustar({ status: 'em_lote', lote_id: 'x' })).toBe(false);
+    expect(podeTrocarGestor({ status: 'aguardando_gestor', lote_id: null })).toBe(true);
+    expect(podeTrocarGestor({ status: 'aprovado', lote_id: null })).toBe(false);
   });
 });
 

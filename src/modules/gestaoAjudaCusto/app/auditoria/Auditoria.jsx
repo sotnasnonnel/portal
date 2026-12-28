@@ -19,6 +19,8 @@ const ACOES = {
   fechada: 'Competência fechada',
   reaberta: 'Competência reaberta',
   valor_ajustado: 'Valor ajustado pelo DP',
+  gestor_atualizado: 'Gestor atualizado nos itens abertos',
+  superior_alterado: 'Gestor trocado no cadastro pelo DP',
   avulso_criado: 'Lançamento avulso criado',
   encaminhado_ao_gestor: 'Encaminhado ao gestor',
   excecao_aprovada: 'Exceção de prazo aprovada',

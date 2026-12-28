@@ -133,6 +133,13 @@ export const ajustarValor = ({ id, valor, justificativa, documento }) =>
     p_lanc: id, p_valor: valor, p_justificativa: justificativa, p_documento: documento || null,
   }, 'Falha ao ajustar o valor.');
 
+/** Edita os itens do lançamento; o banco soma o total (com o complemento). */
+export const ajustarItens = ({ id, alimentacao, mobilidade, moradia, justificativa, documento }) =>
+  rpc('ac_ajustar_itens', {
+    p_lanc: id, p_alimentacao: alimentacao, p_mobilidade: mobilidade, p_moradia: moradia,
+    p_justificativa: justificativa, p_documento: documento || null,
+  }, 'Falha ao ajustar os valores.');
+
 /** Avulso para qualquer pessoa do portal; a concessão é opcional. */
 export const criarAvulso = ({ mes, colaboradorId, concessaoId, gestorId, empresa, obra, tipo, valor, justificativa }) =>
   rpc('ac_criar_avulso_pessoa', {
@@ -147,6 +154,10 @@ export const buscarGestores = (termo) =>
 /** Superior do cadastro da pessoa (ou null). */
 export const superiorDe = (colaboradorId) =>
   rpc('ac_superior_de', { p_colab: colaboradorId }, 'Falha ao carregar o superior.').then((d) => d?.[0] || null);
+
+/** Troca o superior no cadastro da pessoa e nos itens abertos dela. Devolve quantos lançamentos mudaram. */
+export const trocarGestor = (colaboradorId, gestorId) =>
+  rpc('ac_trocar_gestor', { p_colab: colaboradorId, p_gestor: gestorId }, 'Falha ao trocar o gestor.');
 
 export const excluirLancamento = (id, motivo) =>
   rpc('ac_excluir_lancamento', { p_lanc: id, p_motivo: motivo }, 'Falha ao excluir o lançamento.');
