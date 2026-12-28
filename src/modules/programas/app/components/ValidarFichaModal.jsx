@@ -15,6 +15,7 @@ import {
  *
  * Os requisitos (✓ atende = soma os pontos dele no ranking) são obrigatórios para
  * validar: sem marcar, a ficha entraria com 0 nesses pontos por esquecimento.
+ * Ficha já validada pode ficar com requisito em branco (o Ranking mostra "Falta avaliar").
  */
 
 const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
@@ -38,7 +39,9 @@ export default function ValidarFichaModal({ ficha, registro, onFechar, onValidar
   const faltam = pendencias(ficha);
   const semMarcar = REQUISITOS.filter((r) => typeof requisitos[r.campo] !== 'boolean').length;
   const pontosReq = notaRequisitos(requisitos).nota;
-  const marcar = (campo, valor) => setRequisitos((atual) => ({ ...atual, [campo]: valor }));
+  const marcar = (campo, valor) => setRequisitos((atual) => ({
+    ...atual, [campo]: atual[campo] === valor ? null : valor,   // clicar de novo desmarca
+  }));
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -50,7 +53,7 @@ export default function ValidarFichaModal({ ficha, registro, onFechar, onValidar
       setErro(`A ficha ainda tem ${faltam} pendência(s) de preenchimento. Ficha incompleta não entra no ranking.`);
       return;
     }
-    if (validacao === 'validada' && semMarcar) {
+    if (validacao === 'validada' && ficha.validacao !== 'validada' && semMarcar) {
       setErro(`Marque ✓ ou ✗ em todos os requisitos antes de validar (falta${semMarcar > 1 ? 'm' : ''} ${semMarcar}).`);
       return;
     }
@@ -95,7 +98,7 @@ export default function ValidarFichaModal({ ficha, registro, onFechar, onValidar
 
           <div className="pg-campo pg-roi-depois">
             <label>Requisitos <span className="pg-roi-pts">· {fmtPontos(pontosReq)}/{fmtPontos(MAX_REQUISITOS)} pts</span></label>
-            <p className="pg-campo-dica">Cada requisito atendido soma os seus pontos no ranking.</p>
+            <p className="pg-campo-dica">Cada requisito atendido soma os seus pontos no ranking. Clique de novo na marca para desmarcar.</p>
             <ul className="pg-roi-requisitos">
               {REQUISITOS.map((r) => (
                 <li key={r.campo}>
