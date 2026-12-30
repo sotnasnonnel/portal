@@ -14,10 +14,12 @@
 // supabase/supabase_migration_mensagens.sql. Sem dependências de React ou
 // Supabase, para dar para testar com `node --test`.
 
-// Três telas: Recebidas (/mensagens), Enviar (/mensagens/enviar) e a conversa
-// com uma pessoa (/mensagens/<colaborador_id>).
+// Telas: o chat (/mensagens) e as mensagens de reconhecimento: Recebidas
+// (/mensagens/recebidas), Enviar (/mensagens/enviar) e a conversa com uma
+// pessoa (/mensagens/<colaborador_id>).
 export const ROTA_MENSAGENS = '/mensagens';
 export const ROTA_ENVIAR_MENSAGEM = `${ROTA_MENSAGENS}/enviar`;
+export const ROTA_RECEBIDAS = `${ROTA_MENSAGENS}/recebidas`;
 export const rotaConversa = (pessoaId) => `${ROTA_MENSAGENS}/${pessoaId}`;
 
 /**
@@ -35,12 +37,12 @@ export function destinoDoLink(params, lista = []) {
 }
 
 // ---- Piloto ---------------------------------------------------------------
-// Enquanto é piloto, o card da Home, a rota e a lista de destinatários ficam
-// só com quem está na lista. Para abrir a todos: EM_PILOTO = false.
+// Aberto a todos em 30/12/2026, junto com o chat. Com EM_PILOTO = true, o card
+// da Home, a rota e a lista de destinatários ficam só com quem está na lista.
 //
 // Trava de INTERFACE (mesmo padrão da Folga de Campo): as RPCs mensagens_*
 // existem para qualquer autenticado. É lançamento controlado, não sigilo.
-export const EM_PILOTO = true;
+export const EM_PILOTO = false;
 
 export const LIBERADOS = [
   'lennon.santos@phdengenharia.eng.br',

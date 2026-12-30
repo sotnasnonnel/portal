@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams,
 } from 'react-router-dom';
-import { ArrowLeft, Inbox, MessageCircleHeart, Search, SquarePen, X } from 'lucide-react';
+import { ArrowLeft, Inbox, MessageCircleHeart, MessagesSquare, Search, SquarePen, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  EM_PILOTO, ROTA_ENVIAR_MENSAGEM, ROTA_MENSAGENS, contarNaoLidas, conversasEnviadas,
+  EM_PILOTO, ROTA_ENVIAR_MENSAGEM, ROTA_MENSAGENS, ROTA_RECEBIDAS, contarNaoLidas, conversasEnviadas,
   conversasRecebidas, destinatariosPermitidos, destinoDoLink, quandoCurto, rotaConversa,
 } from '../../config/mensagens';
 import { filtrarPessoas, partesDestaque } from '../../config/feed';
@@ -15,13 +15,16 @@ import {
 } from '../../services/mensagens';
 import { cargo, nomeProprio } from '../../utils/pessoas';
 import { FotosFeedProvider } from '../Feed/FotosFeed';
+import Chat from './chat/Chat';
 import Conversa from './Conversa';
 import { AvatarPessoa, AvisoErro, Carregando, IconeSituacao, IconeTipo } from './partes';
+import { useTelaDoApp } from './useTelaDoApp';
 import './Mensagens.css';
 
-// Mensagens de reconhecimento, no formato de aplicativo de mensagens (pensado
+// O módulo abre no chat (/mensagens, pasta chat/). O resto deste arquivo são as
+// mensagens de reconhecimento, no formato de aplicativo de mensagens (pensado
 // primeiro para o celular). Três telas, regras em config/mensagens.js:
-//   /mensagens            Recebidas: uma linha por pessoa que me mandou algo
+//   /mensagens/recebidas  Recebidas: uma linha por pessoa que me mandou algo
 //   /mensagens/enviar     Enviar: busca de pessoa, recentes e a lista toda
 //   /mensagens/<pessoa>   a conversa com ela, balões dos dois lados
 //
@@ -29,10 +32,19 @@ import './Mensagens.css';
 // notificação): a tela troca para a conversa certa.
 export default function Mensagens() {
   return (
-    <FotosFeedProvider>
-      <AppMensagens />
-    </FotosFeedProvider>
+    <Routes>
+      <Route index element={<Entrada />} />
+      <Route path="*" element={<FotosFeedProvider><AppMensagens /></FotosFeedProvider>} />
+    </Routes>
   );
+}
+
+/** O chat, a não ser que o endereço seja um aviso do sino, que é de reconhecimento. */
+function Entrada() {
+  const { search } = useLocation();
+  const [params] = useSearchParams();
+  if (params.get('msg') || params.get('para')) return <Navigate to={ROTA_RECEBIDAS + search} replace />;
+  return <Chat />;
 }
 
 function AppMensagens() {
@@ -81,10 +93,10 @@ function AppMensagens() {
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
-    if (location.pathname !== ROTA_MENSAGENS) return;
+    if (location.pathname !== ROTA_RECEBIDAS) return;
     const temLink = params.get('msg') || params.get('para');
     if (!temLink || (!lista && !params.get('para'))) return;
-    navigate(destinoDoLink(params, lista || []) || ROTA_MENSAGENS, { replace: true });
+    navigate(destinoDoLink(params, lista || []) || ROTA_RECEBIDAS, { replace: true });
   }, [location.pathname, params, lista, navigate]);
 
   // ---- Ações (otimistas: a tela muda já, o banco confirma) ----
@@ -129,39 +141,13 @@ function AppMensagens() {
   return (
     <div className="msg-app" ref={appRef}>
       <Routes>
-        <Route index element={<TelaRecebidas {...comum} />} />
+        <Route path="recebidas" element={<TelaRecebidas {...comum} />} />
         <Route path="enviar" element={<TelaEnviar {...comum} />} />
         <Route path=":pessoaId" element={<ConversaDaRota {...comum} />} />
-        <Route path="*" element={<Navigate to={ROTA_MENSAGENS} replace />} />
+        <Route path="*" element={<Navigate to={ROTA_RECEBIDAS} replace />} />
       </Routes>
     </div>
   );
-}
-
-/**
- * A tela ocupa a área visível do aparelho e não rola a página por trás.
- * No celular, quando o teclado abre, a área visível encolhe (visualViewport):
- * a caixa de digitar acompanha e fica sempre logo acima do teclado.
- */
-function useTelaDoApp(ref) {
-  useEffect(() => {
-    document.body.classList.add('msg-app-aberto');
-    const vv = window.visualViewport;
-    const el = ref.current;
-    if (!vv || !el) return () => document.body.classList.remove('msg-app-aberto');
-    const aplicar = () => {
-      el.style.setProperty('--msg-vh', `${vv.height}px`);
-      el.style.setProperty('--msg-vtopo', `${vv.offsetTop}px`);
-    };
-    aplicar();
-    vv.addEventListener('resize', aplicar);
-    vv.addEventListener('scroll', aplicar);
-    return () => {
-      document.body.classList.remove('msg-app-aberto');
-      vv.removeEventListener('resize', aplicar);
-      vv.removeEventListener('scroll', aplicar);
-    };
-  }, [ref]);
 }
 
 function ConversaDaRota(props) {
@@ -191,7 +177,7 @@ function Abas({ naoLidas }) {
   const classe = ({ isActive }) => `msg-aba${isActive ? ' is-on' : ''}`;
   return (
     <nav className="msg-abas" aria-label="Mensagens">
-      <NavLink to={ROTA_MENSAGENS} end className={classe}>
+      <NavLink to={ROTA_RECEBIDAS} className={classe}>
         <span className="msg-aba-icone">
           <Inbox size={22} />
           {naoLidas > 0 && <b className="msg-aba-badge" aria-label={`${naoLidas} não lidas`}>{naoLidas > 99 ? '99+' : naoLidas}</b>}
@@ -201,6 +187,10 @@ function Abas({ naoLidas }) {
       <NavLink to={ROTA_ENVIAR_MENSAGEM} className={classe}>
         <span className="msg-aba-icone"><SquarePen size={22} /></span>
         Enviar
+      </NavLink>
+      <NavLink to={ROTA_MENSAGENS} end className={classe}>
+        <span className="msg-aba-icone"><MessagesSquare size={22} /></span>
+        Chat
       </NavLink>
     </nav>
   );

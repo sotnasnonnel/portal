@@ -1,7 +1,7 @@
 import {
   Aperture, AtSign, Award, BellRing, Cake, ClipboardCheck, FileSignature, Fingerprint, HardHat, Heart, ImagePlus, Laptop, Laugh,
   LayoutDashboard, Link2, MessageCircle, MessageSquareHeart, MonitorSmartphone, Newspaper, Palette, Paperclip, Replace, Ruler, Smile, Star, Type,
-  Bot, ExternalLink, Gift, Search, Share2, Snowflake, TreePine, UsersRound,
+  Bot, ExternalLink, Gift, MessagesSquare, Search, Share2, Snowflake, TreePine, UsersRound,
 } from 'lucide-react';
 import { COMO_GANHAR } from './pontos.js';
 
@@ -48,6 +48,34 @@ const PONTOS_POST = COMO_GANHAR.find((g) => g.o === 'Postar no feed')?.p;
  * Serve para a novidade que só se entende vendo onde clicar.
  */
 export const NOVIDADES = [
+  {
+    // Chat do módulo Mensagens (pages/Mensagens/chat), que era o PHD Msg.
+    // Depende de supabase_migration_mensageiro.sql.
+    id: '2026-12-30-chat',
+    data: '2026-12-30',
+    itens: [
+      {
+        icon: MessagesSquare,
+        modulo: 'Mensagens',
+        marca: 'Novidade',
+        titulo: 'PHD Msg dentro do portal',
+        texto: 'Converse com os colegas pelo card Mensagens da Home: é só entrar, sem digitar CPF.',
+        opcoes: [
+          { icon: MessageCircle, label: 'Conversas' },
+          { icon: UsersRound, label: 'Grupos' },
+          { icon: Paperclip, label: 'Fotos e arquivos' },
+          { icon: BellRing, label: 'Chamar a atenção' },
+        ],
+      },
+      {
+        icon: MessageSquareHeart,
+        modulo: 'Mensagens',
+        marca: 'Novidade',
+        titulo: 'Recados de reconhecimento',
+        texto: 'Agradeça ou parabenize um colega em Mensagens › Recados; ele recebe o aviso no sino.',
+      },
+    ],
+  },
   {
     // Busca da Home (pages/Home/BuscaPortal.jsx) e o Natal: tema (DecoTema),
     // fantasias com o rosto, galeria, curtidas e comentários

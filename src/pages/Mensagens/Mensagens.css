@@ -120,9 +120,9 @@ body.msg-app-aberto .pts-grinch { display: none; }
 .msg-busca input:focus { outline: none; box-shadow: var(--focus-ring); background: #fff; }
 .msg-busca .msg-iconbtn { position: absolute; right: 18px; }
 
-/* Barra de baixo: Recebidas | Enviar. */
+/* Barra de baixo: Recebidas | Enviar | Chat. */
 .msg-abas {
-  flex: none; display: grid; grid-template-columns: 1fr 1fr;
+  flex: none; display: grid; grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--border); background: #fff;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

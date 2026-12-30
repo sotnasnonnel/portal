@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Heart, Loader2, Lock, Send, Sparkles, Trash2, X } from 'lucide-react';
 import {
-  ROTA_ENVIAR_MENSAGEM, ROTA_MENSAGENS, TEXTO_MAX, TIPOS_MENSAGEM, agruparPorDia, conversaCom,
+  ROTA_ENVIAR_MENSAGEM, ROTA_RECEBIDAS, TEXTO_MAX, TIPOS_MENSAGEM, agruparPorDia, conversaCom,
   horaCurta, primeiroNome, problemaDaMensagem, tipoMensagem,
 } from '../../config/mensagens';
 import { cargo, nomeProprio } from '../../utils/pessoas';
@@ -23,7 +23,7 @@ export default function Conversa({ pessoaId, lista, pessoas, erro, limparErro, a
   const location = useLocation();
   const [params] = useSearchParams();
   const destaque = params.get('msg');
-  const voltar = location.state?.de === 'enviar' ? ROTA_ENVIAR_MENSAGEM : ROTA_MENSAGENS;
+  const voltar = location.state?.de === 'enviar' ? ROTA_ENVIAR_MENSAGEM : ROTA_RECEBIDAS;
 
   const msgs = useMemo(() => conversaCom(lista || [], pessoaId), [lista, pessoaId]);
   const blocos = useMemo(() => agruparPorDia(msgs), [msgs]);
