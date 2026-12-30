@@ -1,6 +1,6 @@
 import { supabase } from '../../../services/supabase';
 import { acaoDisponivel, TIPO_LABEL } from '../../../config/aprovacao';
-import { acaoDisponivelFin, TIPO_LABEL_FIN } from '../../../config/aprovacaoFinanceiro';
+import { acaoDisponivelFin, EXECUTORES_FIN, TIPO_LABEL_FIN } from '../../../config/aprovacaoFinanceiro';
 import { isAusenciaRh } from '../../../config/ausenciaProgramada';
 import { MOD_AUSENCIA } from '../../../config/modulosAusencia';
 import { podeAcessarFolgaCampo, isFolgaCampoRh, ROTA_FOLGA_CAMPO } from '../../../config/folgaCampo';
@@ -103,16 +103,17 @@ const financeiro = {
     const { data, error } = await supabase.from('solicitacoes_financeiro').select(SELECT_FIN);
     if (error) throw error;
     const isFinAdmin = user.financeiroRole === 'admin';
-    // Execução não entra: é o Financeiro efetivando, não aprovação.
+    // Execução entra só para as executoras: todo admin pode executar, mas não é a caixa de todos.
+    const executa = EXECUTORES_FIN.some((e) => e.id === user.id);
     const minhas = (data || [])
       .map((s) => ({ s, acao: acaoDisponivelFin(user.id, s.etapas, isFinAdmin, meusPapeis) }))
-      .filter(({ acao }) => acao === 'aprovacao' || acao === 'parecer');
+      .filter(({ acao }) => acao === 'aprovacao' || acao === 'parecer' || (acao === 'execucao' && executa));
     const nomes = await nomesDe(minhas.map(({ s }) => s.solicitante_id));
     return minhas.map(({ s, acao }) => ({
       chave: `financeiro:${s.id}`,
       fonte: 'financeiro',
       id: s.id,
-      titulo: `${TIPO_LABEL_FIN[s.tipo] || s.tipo}${s.numero ? ` #${s.numero}` : ''}${acao === 'parecer' ? ' · parecer' : ''}`,
+      titulo: `${TIPO_LABEL_FIN[s.tipo] || s.tipo}${s.numero ? ` #${s.numero}` : ''}${{ parecer: ' · parecer', execucao: ' · execução' }[acao] || ''}`,
       pessoa: nomes[s.solicitante_id] || '',
       quando: s.created_at,
       detalhes: limpar([
@@ -122,7 +123,8 @@ const financeiro = {
         ['Observação', s.observacao],
       ]),
       link: '/financeiro/solicitacoes/acompanhar',
-      direto: true,
+      direto: acao !== 'execucao',
+      motivoAbrir: 'Já aprovado: abra no módulo para executar e concluir.',
       observacaoAoAprovar: true,
       verbos: acao === 'parecer' ? { aprovar: 'Parecer favorável', reprovar: 'Parecer contrário' } : null,
       raw: s,
