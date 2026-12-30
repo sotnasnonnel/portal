@@ -53,6 +53,7 @@ const ITENS = [
   { campo: 'alimentacao', rotulo: 'Alimentação' },
   { campo: 'mobilidade', rotulo: 'Mobilidade' },
   { campo: 'moradia', rotulo: 'Moradia' },
+  { campo: 'complemento', rotulo: 'Compl. salário / Adic. 25%' },
 ];
 const paraCampo = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 /** Item que ainda não foi para lote pode ser excluído (o banco confere de novo). */
@@ -496,7 +497,7 @@ function DialogoAjustar({ item, onFechar, onFeito }) {
   const itensIguais = ITENS.every(({ campo }) => itens[campo] === Number(item[campo] || 0));
 
   const valor = porItem
-    ? Math.round((itens.alimentacao + itens.mobilidade + itens.moradia + Number(item.complemento || 0)) * 100) / 100
+    ? Math.round((itens.alimentacao + itens.mobilidade + itens.moradia + itens.complemento) * 100) / 100
     : lerMoeda(valorTxt);
   const erroValor = porItem ? '' : Number.isNaN(valor) ? 'Informe um valor válido, como 1.234,56.'
     : valor < 0 ? 'O valor não pode ser negativo. Para descontar, use um lançamento avulso de ajuste.'
@@ -554,8 +555,7 @@ function DialogoAjustar({ item, onFechar, onFeito }) {
       </div>
       {porItem && (
         <p>
-          Novo total: <b>{itensInvalidos ? '—' : formatarMoeda(valor)}</b>
-          {Number(item.complemento) > 0 && ` (com ${formatarMoeda(item.complemento)} de compl. salário / adic. 25%)`}.
+          Novo total: <b>{itensInvalidos ? '—' : formatarMoeda(valor)}</b>.
           {' '}Vale só para {rotuloMes(item.competencia)}: a concessão não muda.
         </p>
       )}

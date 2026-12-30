@@ -133,10 +133,10 @@ export const ajustarValor = ({ id, valor, justificativa, documento }) =>
     p_lanc: id, p_valor: valor, p_justificativa: justificativa, p_documento: documento || null,
   }, 'Falha ao ajustar o valor.');
 
-/** Edita os itens do lançamento; o banco soma o total (com o complemento). */
-export const ajustarItens = ({ id, alimentacao, mobilidade, moradia, justificativa, documento }) =>
+/** Edita os itens do lançamento; o banco soma o total. */
+export const ajustarItens = ({ id, alimentacao, mobilidade, moradia, complemento, justificativa, documento }) =>
   rpc('ac_ajustar_itens', {
-    p_lanc: id, p_alimentacao: alimentacao, p_mobilidade: mobilidade, p_moradia: moradia,
+    p_lanc: id, p_alimentacao: alimentacao, p_mobilidade: mobilidade, p_moradia: moradia, p_complemento: complemento,
     p_justificativa: justificativa, p_documento: documento || null,
   }, 'Falha ao ajustar os valores.');
 
