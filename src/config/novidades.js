@@ -67,13 +67,6 @@ export const NOVIDADES = [
           { icon: BellRing, label: 'Chamar a atenção' },
         ],
       },
-      {
-        icon: MessageSquareHeart,
-        modulo: 'Mensagens',
-        marca: 'Novidade',
-        titulo: 'Recados de reconhecimento',
-        texto: 'Agradeça ou parabenize um colega em Mensagens › Recados; ele recebe o aviso no sino.',
-      },
     ],
   },
   {

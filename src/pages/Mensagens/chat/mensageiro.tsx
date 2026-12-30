@@ -1,8 +1,7 @@
 import { type CSSProperties, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, Loader2, MessageCircleHeart, Paperclip, Search, X } from 'lucide-react'
+import { ArrowLeft, Check, Loader2, Paperclip, Search, X } from 'lucide-react'
 import { avisarSaida, canalDe, fecharCanal, guardarArquivo, pedir, removerArquivo } from '../../../services/mensageiro'
-import { ROTA_RECEBIDAS } from '../../../config/mensagens'
 import { normalizar as semAcento } from '../../../config/buscaPortal'
 import { cargo, nomeProprio } from '../../../utils/pessoas'
 import { Anexo } from './anexo'
@@ -31,18 +30,16 @@ const juntar = (a: Mensagem[], b: Mensagem[]) =>
   [...new Map([...a, ...b].map((m) => [m.id, m])).values()].sort((x, y) => x.id - y.id)
 
 type Props = {
-  eu: { id: string; nome: string }; recados: number
+  eu: { id: string; nome: string }
   conversasIniciais: Conversa[]; colegas: Colega[]; presencasIniciais: Presenca[]
 }
 
 const arrumar = (lista: Conversa[]) =>
   lista.map((c) => (c.tipo === 'direta' ? { ...c, titulo: nomeProprio(c.titulo) } : c))
 
-export function Mensageiro({ eu, recados, conversasIniciais, colegas: cadastro, presencasIniciais }: Props) {
+export function Mensageiro({ eu, conversasIniciais, colegas: cadastro, presencasIniciais }: Props) {
   const navigate = useNavigate()
   const sair = () => navigate('/home')
-  // As mensagens de reconhecimento, que ficam em telas à parte.
-  const abrirRecados = () => navigate(ROTA_RECEBIDAS)
   const colegas = useMemo(
     () => cadastro.map((c) => ({ ...c, nome: nomeProprio(c.nome), funcao: cargo(c.funcao) })), [cadastro])
   const [conversas, setConversas] = useState(() => arrumar(conversasIniciais))
@@ -455,7 +452,6 @@ export function Mensageiro({ eu, recados, conversasIniciais, colegas: cadastro, 
           ] },
           { nome: 'Ferramentas', itens: [
             { rotulo: 'Procurar colega', acao: () => buscaRef.current?.focus() },
-            { rotulo: 'Mensagens de reconhecimento', acao: abrirRecados },
             { rotulo: 'Meu perfil', acao: () => setPerfil(true) },
             { rotulo: som ? 'Desligar sons' : 'Ligar sons', acao: alternarSom },
           ] },
@@ -468,9 +464,6 @@ export function Mensageiro({ eu, recados, conversasIniciais, colegas: cadastro, 
           <button className="mm-ferramenta" onClick={() => setPerfil(true)}><Icone tipo="perfil" />Meu perfil</button>
           <button className="mm-ferramenta" onClick={alternarSom} title={som ? 'Desligar sons' : 'Ligar sons'}>
             <Icone tipo={som ? 'som' : 'mudo'} />{som ? 'Com som' : 'Sem som'}
-          </button>
-          <button className="mm-ferramenta" onClick={abrirRecados} title="Mensagens de reconhecimento">
-            <MessageCircleHeart className="mm-desenho" color="#c54824" aria-hidden="true" />Recados{recados > 0 && ` (${recados})`}
           </button>
           <button className="mm-ferramenta" onClick={sair}><Icone tipo="sair" />Sair</button>
         </div>

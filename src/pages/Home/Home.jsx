@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MessageCircleHeart, HelpCircle } from 'lucide-react';
+import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MessagesSquare, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
 import { NATAL } from '../../config/natalImagens';
@@ -10,8 +10,7 @@ import { veFeed } from '../../config/feed';
 import Insignia from '../../components/Pontos/Insignia';
 import { NOME_TITULO } from '../../config/pontos';
 import { isSuperAdmin } from '../../config/superAdmin';
-import { podeAcessarMensagens, ROTA_MENSAGENS } from '../../config/mensagens';
-import { contarMensagensNaoLidas } from '../../services/mensagens';
+import { contarNaoLidas } from '../../services/mensageiro';
 import { areasAdministrativoDe } from '../../config/administrativo';
 import { podeAcessarSetorAdm } from '../../config/setorAdm';
 import { podeAcessarTi, podeEditarTi } from '../../config/ti';
@@ -85,7 +84,7 @@ export default function Home() {
   const [mensagensNovas, setMensagensNovas] = useState(0);
   useEffect(() => {
     let vivo = true;
-    if (podeAcessarMensagens(user)) contarMensagensNaoLidas().then((n) => { if (vivo) setMensagensNovas(n); });
+    contarNaoLidas().then((n) => { if (vivo) setMensagensNovas(n); });
     return () => { vivo = false; };
   }, [user]);
   const [solucoesAbertas, setSolucoesAbertas] = useState(false);
@@ -278,15 +277,15 @@ export default function Home() {
       // Sem acesso: card aparece esmaecido/com cadeado. Liberação em "Gerenciar acessos".
       locked: areasFin.length === 0,
     },
-    // Chat e mensagens de reconhecimento (config/mensagens.js).
-    podeAcessarMensagens(user) && {
-      to: ROTA_MENSAGENS,
-      icon: MessageCircleHeart,
+    // Chat entre colegas (pages/Mensagens/chat).
+    {
+      to: '/mensagens',
+      icon: MessagesSquare,
       tone: 'terracotta',
       title: 'Mensagens',
       desc: mensagensNovas > 0
         ? `${mensagensNovas} mensage${mensagensNovas === 1 ? 'm nova' : 'ns novas'} para você`
-        : 'Converse com os colegas e deixe um recado de reconhecimento',
+        : 'Converse com os colegas, um a um ou em grupo',
     },
     isSuperAdmin(user) && {
       to: '/portal-admin',

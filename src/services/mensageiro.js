@@ -33,6 +33,12 @@ export async function pedir(acao, dados = {}) {
   return { ok: data };
 }
 
+/** Total de não lidas, para o card da Home. */
+export async function contarNaoLidas() {
+  const r = await pedir('conversas');
+  return (r?.ok ?? []).reduce((soma, c) => soma + c.nao_lidas, 0);
+}
+
 // O token fica à mão porque, com a página fechando, não dá tempo de pedi-lo.
 let token = null;
 supabase.auth.onAuthStateChange((_evento, sessao) => { token = sessao?.access_token ?? null; });

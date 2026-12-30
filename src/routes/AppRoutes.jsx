@@ -45,7 +45,6 @@ import {
 import {
   ROTA_ADICIONAL, podeRegistrarAdicional, veAprovacoesAdicional,
 } from '../config/adicionalAusencia';
-import { podeAcessarMensagens, ROTA_MENSAGENS } from '../config/mensagens';
 
 const Login = lazyPagina(() => import('../pages/Login/Login'));
 const Privacidade = lazyPagina(() => import('../pages/Privacidade/Privacidade'));
@@ -56,7 +55,7 @@ const PortalAdmin = lazyPagina(() => import('../pages/PortalAdmin/PortalAdmin'))
 const FaleConoscoCaixa = lazyPagina(() => import('../pages/FaleConosco/FaleConoscoCaixa'));
 const CentralAprovacoes = lazyPagina(() => import('../modules/aprovacoes/app/page'));
 const PainelHumor = lazyPagina(() => import('../pages/Humor/PainelHumor'));
-const Mensagens = lazyPagina(() => import('../pages/Mensagens/Mensagens'));
+const Chat = lazyPagina(() => import('../pages/Mensagens/chat/Chat'));
 const Pontos = lazyPagina(() => import('../pages/Pontos/Pontos'));
 const Feed = lazyPagina(() => import('../pages/Feed/Feed'));
 const Avisos = lazyPagina(() => import('../pages/Avisos/Avisos'));
@@ -331,14 +330,6 @@ function ValoresRoute({ children }) {
 
 // Programas em construção: mesma trava do Atendimento. Gate de UI — as
 // tabelas do módulo seguem protegidas pela própria RLS.
-// Mensagens de reconhecimento: em piloto, só quem está em LIBERADOS
-// (config/mensagens.js). Trava de interface; a RLS segura as mensagens.
-function MensagensRoute({ children }) {
-  const { user } = useAuth();
-  if (!podeAcessarMensagens(user)) return <Navigate to="/home" replace />;
-  return children;
-}
-
 function ProgramasEmBreveRoute({ children }) {
   const { user } = useAuth();
   if (!podeAcessarProgramas(user)) return <Navigate to="/home" replace />;
@@ -592,10 +583,10 @@ export default function AppRoutes() {
             }
           />
 
-          {/* Mensagens de reconhecimento entre colegas ("o resultado é você"). */}
+          {/* Mensagens: o chat entre colegas. O /* segura os avisos antigos do sino. */}
           <Route
-            path={`${ROTA_MENSAGENS}/*`}
-            element={<ProtectedRoute><MensagensRoute><LazyPage><Mensagens /></LazyPage></MensagensRoute></ProtectedRoute>}
+            path="/mensagens/*"
+            element={<ProtectedRoute><LazyPage><Chat /></LazyPage></ProtectedRoute>}
           />
 
           {/* Humor da equipe/empresa: só números agregados. A tela devolve para a
