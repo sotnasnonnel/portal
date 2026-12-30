@@ -157,9 +157,22 @@ create policy msg_anexos_insert on storage.objects for insert to authenticated
     and split_part(name, '/', 2) = app_private.feed_eu()::text
     and app_private.msg_participa(split_part(name, '/', 1)));
 
+-- Só arquivo de mensagem que ainda existe: apagar a mensagem corta o acesso na
+-- hora, mesmo que a remoção do arquivo falhe. Quem enviou vê os próprios.
+create or replace function app_private.msg_anexo_visivel(p_caminho text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select app_private.msg_participa(split_part(p_caminho, '/', 1)) and exists (
+    select 1 from public.msg_mensagens m
+     where m.conversa_id::text = split_part(p_caminho, '/', 1)
+       and m.apagada_em is null and m.anexo ->> 'caminho' = p_caminho)
+$$;
+revoke all on function app_private.msg_anexo_visivel(text) from public, anon;
+grant execute on function app_private.msg_anexo_visivel(text) to authenticated;
+
 drop policy if exists msg_anexos_select on storage.objects;
 create policy msg_anexos_select on storage.objects for select to authenticated
-  using (bucket_id = 'msg-anexos' and app_private.msg_participa(split_part(name, '/', 1)));
+  using (bucket_id = 'msg-anexos'
+    and (split_part(name, '/', 2) = app_private.feed_eu()::text or app_private.msg_anexo_visivel(name)));
 
 drop policy if exists msg_anexos_delete on storage.objects;
 create policy msg_anexos_delete on storage.objects for delete to authenticated
