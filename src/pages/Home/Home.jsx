@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MountainSnow, MessageCircleHeart, HelpCircle } from 'lucide-react';
+import { Users, BarChart3, Clock, CreditCard, Headset, Sparkles, ShieldCheck, LogOut, ArrowRight, Lock, Hourglass, Blocks, MessageSquarePlus, Megaphone, Radar, Star, Newspaper, Target, Building2, MonitorSmartphone, MessageCircleHeart, HelpCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePontos } from '../../contexts/PontosContext';
 import { NATAL } from '../../config/natalImagens';
@@ -10,7 +10,6 @@ import { veFeed } from '../../config/feed';
 import Insignia from '../../components/Pontos/Insignia';
 import { NOME_TITULO } from '../../config/pontos';
 import { isSuperAdmin } from '../../config/superAdmin';
-import { moderaMontanha, ROTA_MONTANHA } from '../../config/montanha';
 import { podeAcessarMensagens, ROTA_MENSAGENS } from '../../config/mensagens';
 import { contarMensagensNaoLidas } from '../../services/mensagens';
 import { areasAdministrativoDe } from '../../config/administrativo';
@@ -279,17 +278,7 @@ export default function Home() {
       // Sem acesso: card aparece esmaecido/com cadeado. Liberação em "Gerenciar acessos".
       locked: areasFin.length === 0,
     },
-    // Montanha de Palavras (config/montanha.js): o card leva ao telão, que é
-    // só de quem modera. Os demais chegam à tela de enviar pelo QR, sem card.
-    moderaMontanha(user) && {
-      to: ROTA_MONTANHA,
-      icon: MountainSnow,
-      tone: 'terracotta',
-      title: 'Montanha de Palavras',
-      desc: 'Telão ao vivo: cada um manda a sua palavra pelo QR',
-    },
-    // Mensagens de reconhecimento (config/mensagens.js). Em piloto: o card só
-    // aparece para quem está em LIBERADOS.
+    // Chat e mensagens de reconhecimento (config/mensagens.js).
     podeAcessarMensagens(user) && {
       to: ROTA_MENSAGENS,
       icon: MessageCircleHeart,
@@ -297,7 +286,7 @@ export default function Home() {
       title: 'Mensagens',
       desc: mensagensNovas > 0
         ? `${mensagensNovas} mensage${mensagensNovas === 1 ? 'm nova' : 'ns novas'} para você`
-        : 'Reconheça um colega e veja o que deixaram para você',
+        : 'Converse com os colegas e deixe um recado de reconhecimento',
     },
     isSuperAdmin(user) && {
       to: '/portal-admin',

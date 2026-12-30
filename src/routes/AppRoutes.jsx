@@ -45,7 +45,6 @@ import {
 import {
   ROTA_ADICIONAL, podeRegistrarAdicional, veAprovacoesAdicional,
 } from '../config/adicionalAusencia';
-import { moderaMontanha, ROTA_MONTANHA, ROTA_ENVIAR_PALAVRA } from '../config/montanha';
 import { podeAcessarMensagens, ROTA_MENSAGENS } from '../config/mensagens';
 
 const Login = lazyPagina(() => import('../pages/Login/Login'));
@@ -57,8 +56,6 @@ const PortalAdmin = lazyPagina(() => import('../pages/PortalAdmin/PortalAdmin'))
 const FaleConoscoCaixa = lazyPagina(() => import('../pages/FaleConosco/FaleConoscoCaixa'));
 const CentralAprovacoes = lazyPagina(() => import('../modules/aprovacoes/app/page'));
 const PainelHumor = lazyPagina(() => import('../pages/Humor/PainelHumor'));
-const MontanhaTelao = lazyPagina(() => import('../pages/Montanha/MontanhaTelao'));
-const EnviarPalavra = lazyPagina(() => import('../pages/Montanha/EnviarPalavra'));
 const Mensagens = lazyPagina(() => import('../pages/Mensagens/Mensagens'));
 const Pontos = lazyPagina(() => import('../pages/Pontos/Pontos'));
 const Feed = lazyPagina(() => import('../pages/Feed/Feed'));
@@ -238,8 +235,8 @@ function LazyPage({ children }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
 
-// Link direto para uma tela (o QR da Montanha de Palavras, um link colado no
-// Teams) de quem ainda não entrou: guarda o destino antes de mandar para o
+// Link direto para uma tela (um link colado no Teams)
+// de quem ainda não entrou: guarda o destino antes de mandar para o
 // login. O login da Microsoft volta para a raiz do portal, sem o #/rota, e
 // VoltarAposLogin leva a pessoa para onde ela ia.
 const CHAVE_VOLTAR = 'portal:voltar-apos-login';
@@ -334,14 +331,6 @@ function ValoresRoute({ children }) {
 
 // Programas em construção: mesma trava do Atendimento. Gate de UI — as
 // tabelas do módulo seguem protegidas pela própria RLS.
-// Montanha de Palavras: a tela grande é só de quem modera; os demais (que
-// chegam por um link antigo) vão para a de enviar.
-function MontanhaRoute({ children }) {
-  const { user } = useAuth();
-  if (!moderaMontanha(user)) return <Navigate to={ROTA_ENVIAR_PALAVRA} replace />;
-  return children;
-}
-
 // Mensagens de reconhecimento: em piloto, só quem está em LIBERADOS
 // (config/mensagens.js). Trava de interface; a RLS segura as mensagens.
 function MensagensRoute({ children }) {
@@ -601,17 +590,6 @@ export default function AppRoutes() {
                 </LazyPage>
               </ProtectedRoute>
             }
-          />
-
-          {/* Montanha de Palavras: telão (só quem modera) e tela de enviar
-              (todo logado; é para onde o QR do telão leva). */}
-          <Route
-            path={ROTA_MONTANHA}
-            element={<ProtectedRoute><MontanhaRoute><LazyPage><MontanhaTelao /></LazyPage></MontanhaRoute></ProtectedRoute>}
-          />
-          <Route
-            path={ROTA_ENVIAR_PALAVRA}
-            element={<ProtectedRoute><LazyPage><EnviarPalavra /></LazyPage></ProtectedRoute>}
           />
 
           {/* Mensagens de reconhecimento entre colegas ("o resultado é você"). */}
